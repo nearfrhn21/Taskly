@@ -1,5 +1,6 @@
 .build/
 .swiftpm/
+Taskly.app/
 NotchTask.app/
 .DS_Store
 *.xcuserdata

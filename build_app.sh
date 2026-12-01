@@ -1,17 +1,17 @@
 #!/bin/bash
 set -e
 
-echo "🔨 Building NotchTask with Swift..."
+echo "🔨 Building Taskly with Swift..."
 swift build -c release
 
-echo "📦 Creating NotchTask.app bundle..."
-mkdir -p NotchTask.app/Contents/MacOS NotchTask.app/Contents/Resources
-cp .build/release/NotchTask NotchTask.app/Contents/MacOS/NotchTask
-cp Resources/Info.plist NotchTask.app/Contents/Info.plist
-chmod +x NotchTask.app/Contents/MacOS/NotchTask
+echo "📦 Creating Taskly.app bundle..."
+mkdir -p Taskly.app/Contents/MacOS Taskly.app/Contents/Resources
+cp .build/release/Taskly Taskly.app/Contents/MacOS/Taskly
+cp Resources/Info.plist Taskly.app/Contents/Info.plist
+chmod +x Taskly.app/Contents/MacOS/Taskly
 
 echo "🔏 Signing application bundle..."
-codesign -s - --force --deep NotchTask.app
+codesign -s - --force --deep Taskly.app
 
-echo "✅ NotchTask.app is ready!"
-echo "   To launch: open NotchTask.app"
+echo "✅ Taskly.app is ready!"
+echo "   To launch: open Taskly.app"

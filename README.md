@@ -1,4 +1,4 @@
-# NotchTask
+# Taskly
 
 A lightweight, 100% local-first native macOS productivity utility anchored to the MacBook display notch (with full multi-display & non-notch monitor support).
 
@@ -12,14 +12,14 @@ A lightweight, 100% local-first native macOS productivity utility anchored to th
 
 ## Privacy & Storage
 - **100% Local-First**: Zero accounts, zero telemetry, zero external backend servers. Works offline.
-- Data is stored locally in `~/Library/Application Support/NotchTask/` with owner-only (`0700`/`0600`) permissions.
+- Data is stored locally in `~/Library/Application Support/Taskly/` with owner-only (`0700`/`0600`) permissions.
 
 ## Build & Run (No Xcode Required)
 Requires macOS 13.0+ and Apple Command Line Tools (`swift`).
 
 ```bash
 ./build_app.sh
-open NotchTask.app
+open Taskly.app
 ```
 
 Toggle anytime by hovering the notch/top-center of any display or pressing **`⌥ + Space`**.

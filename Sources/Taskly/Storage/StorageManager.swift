@@ -62,7 +62,15 @@ public final class StorageManager {
 
     private init() {
         let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        self.appSupportURL = base.appendingPathComponent("NotchTask", isDirectory: true)
+        let legacyURL = base.appendingPathComponent("NotchTask", isDirectory: true)
+        self.appSupportURL = base.appendingPathComponent("Taskly", isDirectory: true)
+
+        // Seamless one-time migration from legacy NotchTask folder so existing tasks/notes/board are preserved
+        if !fileManager.fileExists(atPath: appSupportURL.path),
+           fileManager.fileExists(atPath: legacyURL.path) {
+            try? fileManager.copyItem(at: legacyURL, to: appSupportURL)
+        }
+
         self.tasksFileURL = appSupportURL.appendingPathComponent("tasks.json")
         self.notesFileURL = appSupportURL.appendingPathComponent("notes.txt")
         self.settingsFileURL = appSupportURL.appendingPathComponent("settings.json")

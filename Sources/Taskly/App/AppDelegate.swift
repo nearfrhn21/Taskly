@@ -43,7 +43,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         let appMenuItem = NSMenuItem()
         mainMenu.addItem(appMenuItem)
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Quit NotchTask", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit Taskly", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appMenuItem.submenu = appMenu
 
         let editMenuItem = NSMenuItem()
@@ -64,7 +64,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem?.button {
-            button.image = NSImage(systemSymbolName: "menubar.dock.rectangle", accessibilityDescription: "NotchTask")
+            button.image = NSImage(systemSymbolName: "menubar.dock.rectangle", accessibilityDescription: "Taskly")
             button.target = self
             button.action = #selector(statusItemClicked(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -94,7 +94,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
             menu.addItem(NSMenuItem(title: "Settings...", action: #selector(openSettingsFromMenu), keyEquivalent: ","))
             menu.addItem(NSMenuItem.separator())
-            menu.addItem(NSMenuItem(title: "Quit NotchTask", action: #selector(quitApp), keyEquivalent: "q"))
+            menu.addItem(NSMenuItem(title: "Quit Taskly", action: #selector(quitApp), keyEquivalent: "q"))
 
             statusItem?.menu = menu
             statusItem?.button?.performClick(nil)
@@ -133,7 +133,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             button.image = NSImage(systemSymbolName: "timer", accessibilityDescription: "Timer Running")
         } else {
             button.title = ""
-            button.image = NSImage(systemSymbolName: "menubar.dock.rectangle", accessibilityDescription: "NotchTask")
+            button.image = NSImage(systemSymbolName: "menubar.dock.rectangle", accessibilityDescription: "Taskly")
         }
     }
 

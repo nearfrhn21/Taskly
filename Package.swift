@@ -2,22 +2,22 @@
 import PackageDescription
 
 let package = Package(
-    name: "NotchTask",
+    name: "Taskly",
     platforms: [
         .macOS(.v13)
     ],
     products: [
         .executable(
-            name: "NotchTask",
-            targets: ["NotchTask"]
+            name: "Taskly",
+            targets: ["Taskly"]
         )
     ],
     dependencies: [],
     targets: [
         .executableTarget(
-            name: "NotchTask",
+            name: "Taskly",
             dependencies: [],
-            path: "Sources/NotchTask"
+            path: "Sources/Taskly"
         )
     ]
 )
