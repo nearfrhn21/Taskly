@@ -58,7 +58,9 @@ public struct NotesView: View {
         guard appState.allowCopyPasteItems, !appState.noteText.isEmpty else { return }
         let pb = NSPasteboard.general
         pb.clearContents()
-        pb.setString(appState.noteText, forType: .string)
+        // Include evaluated calculation results & totals in copied output
+        let output = NoteMathEngine.renderedPlainText(from: appState.noteText)
+        pb.setString(output, forType: .string)
         SoundManager.shared.playNotesCopy()
 
         withAnimation(.easeInOut(duration: 0.15)) {
@@ -72,7 +74,7 @@ public struct NotesView: View {
     }
 }
 
-// MARK: - Native Notes Text Editor with Select All (⌘A), Copy/Paste, and Slim Scrollbar
+// MARK: - Native Notes Text Editor with Smart Lists, Live Calculator, Select All (⌘A), and Slim Scrollbar
 private struct NativeNotesTextEditor: NSViewRepresentable {
     @Binding var text: String
     let placeholder: String
@@ -119,6 +121,8 @@ private struct NativeNotesTextEditor: NSViewRepresentable {
         textView.isSelectable = true
         textView.allowsUndo = true
         textView.isRichText = false
+        textView.isAutomaticDashSubstitutionEnabled = false
+        textView.isAutomaticQuoteSubstitutionEnabled = false
         textView.font = NSFont.systemFont(ofSize: 15, weight: .regular)
         textView.textColor = palette.nsTextColor
         textView.insertionPointColor = palette.nsTextColor
@@ -147,6 +151,7 @@ private struct NativeNotesTextEditor: NSViewRepresentable {
         guard let textView = nsView.documentView as? PlaceholderTextView else { return }
         if textView.string != text {
             textView.string = text
+            textView.recomputeMath()
         }
         textView.textColor = palette.nsTextColor
         textView.insertionPointColor = palette.nsTextColor
@@ -167,6 +172,7 @@ private struct NativeNotesTextEditor: NSViewRepresentable {
         func textDidChange(_ notification: Notification) {
             guard let textView = textView else { return }
             self.parent.text = textView.string
+            textView.recomputeMath()
             textView.needsDisplay = true
         }
     }
@@ -194,7 +200,7 @@ private final class SlimScroller: NSScroller {
     override func drawKnobSlot(in slotRect: NSRect, highlight flag: Bool) {}
 }
 
-// MARK: - PlaceholderTextView with Full Keyboard Shortcuts (⌘A, ⌘C, ⌘V, ⌘X, ⌘Z)
+// MARK: - PlaceholderTextView with Smart Lists, Live Inline Calculations & Full Keyboard Shortcuts
 private final class PlaceholderTextView: NSTextView {
     var placeholderString: String = "" {
         didSet { needsDisplay = true }
@@ -204,6 +210,146 @@ private final class PlaceholderTextView: NSTextView {
     }
     var allowCopyPaste: Bool = true
 
+    private var lineEvaluations: [NoteLineEvaluation] = []
+    private let resultAccentColor = NSColor(red: 1.0, green: 0.54, blue: 0.17, alpha: 1.0) // #FF8A2B
+
+    func recomputeMath() {
+        lineEvaluations = NoteMathEngine.evaluateLines(in: string)
+    }
+
+    // MARK: - Smart List Triggers ("- " -> "• ", "1. " -> numbered list)
+    override func insertText(_ insertString: Any, replacementRange: NSRange) {
+        let str: String? = (insertString as? String) ?? (insertString as? NSAttributedString)?.string
+
+        if str == " " {
+            let sel = selectedRange()
+            if sel.length == 0 {
+                let nsText = string as NSString
+                let lineRange = nsText.lineRange(for: NSRange(location: sel.location, length: 0))
+                let prefixLen = sel.location - lineRange.location
+                if prefixLen > 0 {
+                    let prefixRange = NSRange(location: lineRange.location, length: prefixLen)
+                    let prefix = nsText.substring(with: prefixRange)
+
+                    // Trigger 1: "-" + space -> "• " bullet list
+                    if let dashMatch = prefix.range(of: #"^([ \t]*)-$"#, options: .regularExpression) {
+                        let indent = String(prefix[dashMatch].dropLast())
+                        let replacement = "\(indent)• "
+                        if shouldChangeText(in: prefixRange, replacementString: replacement) {
+                            replaceCharacters(in: prefixRange, with: replacement)
+                            didChangeText()
+                            return
+                        }
+                    }
+
+                    // Trigger 2: "1." (or "<N>.") + space -> numbered list item (clean normalized spacing)
+                    if let numMatch = prefix.range(of: #"^([ \t]*)(\d+)\.$"#, options: .regularExpression) {
+                        let clean = String(prefix[numMatch])
+                        let replacement = "\(clean) "
+                        if shouldChangeText(in: prefixRange, replacementString: replacement) {
+                            replaceCharacters(in: prefixRange, with: replacement)
+                            didChangeText()
+                            return
+                        }
+                    }
+                }
+            }
+        }
+
+        super.insertText(insertString, replacementRange: replacementRange)
+    }
+
+    // MARK: - Smart List Continuation / Exit on Return
+    override func insertNewline(_ sender: Any?) {
+        let sel = selectedRange()
+        if sel.length == 0 {
+            let nsText = string as NSString
+            let lineRange = nsText.lineRange(for: NSRange(location: sel.location, length: 0))
+            let lineBeforeCursor = nsText.substring(with: NSRange(location: lineRange.location, length: sel.location - lineRange.location))
+            let fullLineRaw = nsText.substring(with: lineRange)
+            let fullLineTrimmedNewline = fullLineRaw.trimmingCharacters(in: CharacterSet.newlines)
+
+            // 1. Bullet list continuation ("• ")
+            if let bulletRegex = try? NSRegularExpression(pattern: #"^([ \t]*)• (.*)$"#),
+               let match = bulletRegex.firstMatch(in: lineBeforeCursor, range: NSRange(location: 0, length: (lineBeforeCursor as NSString).length)) {
+                let nsLine = lineBeforeCursor as NSString
+                let indent = nsLine.substring(with: match.range(at: 1))
+                let content = nsLine.substring(with: match.range(at: 2)).trimmingCharacters(in: .whitespaces)
+
+                if content.isEmpty && fullLineTrimmedNewline.trimmingCharacters(in: .whitespaces) == "•" {
+                    // Empty bullet item -> exit list cleanly
+                    let clearRange = NSRange(location: lineRange.location, length: sel.location - lineRange.location)
+                    if shouldChangeText(in: clearRange, replacementString: "") {
+                        replaceCharacters(in: clearRange, with: "")
+                        didChangeText()
+                    }
+                    return
+                } else {
+                    super.insertNewline(sender)
+                    let nextPrefix = "\(indent)• "
+                    let insertRange = selectedRange()
+                    if shouldChangeText(in: insertRange, replacementString: nextPrefix) {
+                        replaceCharacters(in: insertRange, with: nextPrefix)
+                        didChangeText()
+                    }
+                    return
+                }
+            }
+
+            // 2. Numbered list continuation ("1. " -> "2. ", etc.)
+            if let numRegex = try? NSRegularExpression(pattern: #"^([ \t]*)(\d+)\. (.*)$"#),
+               let match = numRegex.firstMatch(in: lineBeforeCursor, range: NSRange(location: 0, length: (lineBeforeCursor as NSString).length)) {
+                let nsLine = lineBeforeCursor as NSString
+                let indent = nsLine.substring(with: match.range(at: 1))
+                let numStr = nsLine.substring(with: match.range(at: 2))
+                let content = nsLine.substring(with: match.range(at: 3)).trimmingCharacters(in: .whitespaces)
+
+                if content.isEmpty && fullLineTrimmedNewline.trimmingCharacters(in: .whitespaces) == "\(numStr)." {
+                    // Empty numbered item -> exit list cleanly
+                    let clearRange = NSRange(location: lineRange.location, length: sel.location - lineRange.location)
+                    if shouldChangeText(in: clearRange, replacementString: "") {
+                        replaceCharacters(in: clearRange, with: "")
+                        didChangeText()
+                    }
+                    return
+                } else if let currentNum = Int(numStr) {
+                    super.insertNewline(sender)
+                    let nextPrefix = "\(indent)\(currentNum + 1). "
+                    let insertRange = selectedRange()
+                    if shouldChangeText(in: insertRange, replacementString: nextPrefix) {
+                        replaceCharacters(in: insertRange, with: nextPrefix)
+                        didChangeText()
+                    }
+                    return
+                }
+            }
+        }
+
+        super.insertNewline(sender)
+    }
+
+    // MARK: - Clean Backspace on Bullet Prefix
+    override func deleteBackward(_ sender: Any?) {
+        let sel = selectedRange()
+        if sel.length == 0 && sel.location >= 2 {
+            let nsText = string as NSString
+            let lineRange = nsText.lineRange(for: NSRange(location: sel.location, length: 0))
+            let prefixLen = sel.location - lineRange.location
+            if prefixLen == 2 {
+                let range = NSRange(location: lineRange.location, length: 2)
+                if nsText.substring(with: range) == "• " {
+                    if shouldChangeText(in: range, replacementString: "") {
+                        replaceCharacters(in: range, with: "")
+                        didChangeText()
+                        return
+                    }
+                }
+            }
+        }
+        super.deleteBackward(sender)
+    }
+
+    // MARK: - Keyboard Shortcuts (⌘A, ⌘C, ⌘V, ⌘X, ⌘Z)
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         guard event.type == .keyDown else {
             return super.performKeyEquivalent(with: event)
@@ -246,9 +392,11 @@ private final class PlaceholderTextView: NSTextView {
         return super.performKeyEquivalent(with: event)
     }
 
+    // MARK: - Drawing Placeholder + Live Inline Calculation Results
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
 
+        // 1. Placeholder
         if string.isEmpty && !placeholderString.isEmpty {
             let font = self.font ?? NSFont.systemFont(ofSize: 15, weight: .regular)
             let attrs: [NSAttributedString.Key: Any] = [
@@ -264,6 +412,38 @@ private final class PlaceholderTextView: NSTextView {
                 height: bounds.height
             )
             (placeholderString as NSString).draw(in: rect, withAttributes: attrs)
+            return
+        }
+
+        // 2. Live inline calculation results & "total" sum drawn neatly in warm orange right after each matching line
+        guard !lineEvaluations.isEmpty,
+              let layoutManager = self.layoutManager,
+              let textContainer = self.textContainer else { return }
+
+        let origin = textContainerOrigin
+        let baseFont = self.font ?? NSFont.systemFont(ofSize: 15, weight: .regular)
+        let resultFont = NSFont.monospacedDigitSystemFont(ofSize: baseFont.pointSize, weight: .medium)
+        let totalFont = NSFont.monospacedDigitSystemFont(ofSize: baseFont.pointSize, weight: .semibold)
+        let nsLength = (string as NSString).length
+
+        for eval in lineEvaluations {
+            guard eval.lineRange.length > 0, NSMaxRange(eval.lineRange) <= nsLength else { continue }
+            // Anchor right after the last visible character on that line
+            let lastCharRange = NSRange(location: NSMaxRange(eval.lineRange) - 1, length: 1)
+            let glyphRange = layoutManager.glyphRange(forCharacterRange: lastCharRange, actualCharacterRange: nil)
+            guard glyphRange.length > 0 else { continue }
+
+            let charRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
+            let drawPoint = NSPoint(
+                x: origin.x + charRect.maxX + 1,
+                y: origin.y + charRect.minY
+            )
+
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: eval.isTotal ? totalFont : resultFont,
+                .foregroundColor: resultAccentColor
+            ]
+            (eval.displayText as NSString).draw(at: drawPoint, withAttributes: attrs)
         }
     }
 }

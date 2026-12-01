@@ -45,8 +45,6 @@ public struct DayItem: Identifiable, Equatable {
     public var id: Date { date }
     public let date: Date
     public let dayNumber: Int
-    public let monthShort: String
-    public let isFirstOfMonth: Bool
     public let isWeekend: Bool
     public let isToday: Bool
     public var hasEvents: Bool
@@ -67,8 +65,18 @@ public final class CalendarManager: ObservableObject {
         Calendar.current.startOfDay(for: Date())
     }
 
+    public var minSelectableDate: Date {
+        weekDays.first?.date ?? todayDate
+    }
+
     public var maxSelectableDate: Date {
         weekDays.last?.date ?? todayDate
+    }
+
+    public var selectedMonthYearTitle: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMMM yyyy"
+        return formatter.string(from: selectedDate)
     }
 
     public var weekLabel: String {
@@ -77,7 +85,7 @@ public final class CalendarManager: ObservableObject {
     }
 
     public var canGoPreviousWeek: Bool {
-        selectedDate > todayDate
+        selectedDate > minSelectableDate
     }
 
     public var canGoNextWeek: Bool {
@@ -87,8 +95,8 @@ public final class CalendarManager: ObservableObject {
     @discardableResult
     public func goToPreviousWeek() -> Date {
         let calendar = Calendar.current
-        let candidate = calendar.date(byAdding: .day, value: -7, to: selectedDate) ?? todayDate
-        let clamped = max(todayDate, calendar.startOfDay(for: candidate))
+        let candidate = calendar.date(byAdding: .day, value: -7, to: selectedDate) ?? minSelectableDate
+        let clamped = max(minSelectableDate, calendar.startOfDay(for: candidate))
         selectDate(clamped)
         return clamped
     }
@@ -105,7 +113,7 @@ public final class CalendarManager: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
 
     private init() {
-        generateSixMonthStrip()
+        generateDateStrip()
         checkPermission()
         setupNotificationObserver()
     }
@@ -182,29 +190,25 @@ public final class CalendarManager: ObservableObject {
         refreshEvents()
     }
 
-    public func generateSixMonthStrip() {
+    /// Generates dates from 3 months prior to today up to 6 months ahead
+    public func generateDateStrip() {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
-        guard let sixMonthsLater = calendar.date(byAdding: .month, value: 6, to: today) else { return }
-
-        let monthFormatter = DateFormatter()
-        monthFormatter.dateFormat = "MMM"
+        guard let threeMonthsEarlier = calendar.date(byAdding: .month, value: -3, to: today),
+              let sixMonthsLater = calendar.date(byAdding: .month, value: 6, to: today) else { return }
 
         var days: [DayItem] = []
-        var cursor = today
+        var cursor = threeMonthsEarlier
 
         while cursor <= sixMonthsLater {
             let dayNumber = calendar.component(.day, from: cursor)
             let weekday = calendar.component(.weekday, from: cursor)
             let isWeekend = (weekday == 1 || weekday == 7)
             let isToday = calendar.isDateInToday(cursor)
-            let monthShort = monthFormatter.string(from: cursor)
 
             days.append(DayItem(
                 date: cursor,
                 dayNumber: dayNumber,
-                monthShort: monthShort,
-                isFirstOfMonth: dayNumber == 1,
                 isWeekend: isWeekend,
                 isToday: isToday,
                 hasEvents: false,
@@ -242,7 +246,7 @@ public final class CalendarManager: ObservableObject {
             )
         }
 
-        // 2. Single batched query across the 6-month window for event dot indicators
+        // 2. Single batched query across the full window (-3m to +6m) for event dot indicators
         if let rangeStart = weekDays.first?.date,
            let lastDate = weekDays.last?.date,
            let rangeEnd = calendar.date(byAdding: .day, value: 1, to: lastDate) {
@@ -277,10 +281,14 @@ public final class CalendarManager: ObservableObject {
             CalendarEventItem(id: "mock-2", title: "Event 2", startDate: d18, endDate: d1830, isAllDay: false)
         ]
 
-        // Mark sample dots on the first 7 days when not yet synced
-        for i in 0..<min(7, weekDays.count) {
-            weekDays[i].hasEvents = true
-            weekDays[i].eventCount = 2
+        // Mark sample dots on the week around today when not yet synced
+        let today = todayDate
+        for i in 0..<weekDays.count {
+            let diff = calendar.dateComponents([.day], from: today, to: weekDays[i].date).day ?? 99
+            if diff >= 0 && diff < 7 {
+                weekDays[i].hasEvents = true
+                weekDays[i].eventCount = 2
+            }
         }
     }
 }
