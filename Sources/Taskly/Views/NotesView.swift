@@ -27,7 +27,7 @@ public struct NotesView: View {
                 .padding(.bottom, 6)
             }
 
-            // Floating Copy Pill Button (matching mockup)
+            // Floating Copy Pill Button (copies as unformatted plain text)
             Button(action: {
                 copyNotes()
             }) {
@@ -50,7 +50,7 @@ public struct NotesView: View {
             .contentShape(Rectangle())
             .padding(.trailing, 16)
             .padding(.bottom, 6)
-            .help(appState.allowCopyPasteItems ? "Copy notes to clipboard" : "Copy/Paste disabled in Settings")
+            .help(appState.allowCopyPasteItems ? "Copy notes as plain text" : "Copy/Paste disabled in Settings")
         }
     }
 
@@ -58,7 +58,7 @@ public struct NotesView: View {
         guard appState.allowCopyPasteItems, !appState.noteText.isEmpty else { return }
         let pb = NSPasteboard.general
         pb.clearContents()
-        // Include evaluated calculation results & totals in copied output
+        // Write strictly unformatted plain text (.string only, zero RTF/attributes)
         let output = NoteMathEngine.renderedPlainText(from: appState.noteText)
         pb.setString(output, forType: .string)
         SoundManager.shared.playNotesCopy()
@@ -74,7 +74,7 @@ public struct NotesView: View {
     }
 }
 
-// MARK: - Native Notes Text Editor with Smart Lists, Live Calculator, Select All (⌘A), and Slim Scrollbar
+// MARK: - Native Notes Text Editor with Smart Lists, Live Calculator, Styling & Plain-Text Copy
 private struct NativeNotesTextEditor: NSViewRepresentable {
     @Binding var text: String
     let placeholder: String
@@ -120,10 +120,14 @@ private struct NativeNotesTextEditor: NSViewRepresentable {
         textView.isEditable = true
         textView.isSelectable = true
         textView.allowsUndo = true
-        textView.isRichText = false
+        textView.isRichText = true
+        textView.importsGraphics = false
         textView.isAutomaticDashSubstitutionEnabled = false
         textView.isAutomaticQuoteSubstitutionEnabled = false
-        textView.font = NSFont.systemFont(ofSize: 15, weight: .regular)
+        textView.baseFont = NSFont.systemFont(ofSize: 15, weight: .regular)
+        textView.font = textView.baseFont
+        textView.primaryTextColor = palette.nsTextColor
+        textView.listMarkerColor = palette.isLight ? NSColor(white: 0.48, alpha: 1.0) : NSColor(white: 0.52, alpha: 1.0)
         textView.textColor = palette.nsTextColor
         textView.insertionPointColor = palette.nsTextColor
         textView.textContainerInset = NSSize(width: 0, height: 4)
@@ -149,15 +153,20 @@ private struct NativeNotesTextEditor: NSViewRepresentable {
             scroller.needsDisplay = true
         }
         guard let textView = nsView.documentView as? PlaceholderTextView else { return }
-        if textView.string != text {
-            textView.string = text
-            textView.recomputeMath()
-        }
-        textView.textColor = palette.nsTextColor
+        let themeChanged = textView.primaryTextColor != palette.nsTextColor
+        textView.primaryTextColor = palette.nsTextColor
+        textView.listMarkerColor = palette.isLight ? NSColor(white: 0.48, alpha: 1.0) : NSColor(white: 0.52, alpha: 1.0)
         textView.insertionPointColor = palette.nsTextColor
         textView.placeholderColor = palette.nsPlaceholderColor
         textView.placeholderString = placeholder
         textView.allowCopyPaste = allowCopyPaste
+
+        if textView.string != text {
+            textView.string = text
+            textView.recomputeMathAndStyle()
+        } else if themeChanged {
+            textView.recomputeMathAndStyle()
+        }
         textView.needsDisplay = true
     }
 
@@ -172,8 +181,12 @@ private struct NativeNotesTextEditor: NSViewRepresentable {
         func textDidChange(_ notification: Notification) {
             guard let textView = textView else { return }
             self.parent.text = textView.string
-            textView.recomputeMath()
+            textView.recomputeMathAndStyle()
             textView.needsDisplay = true
+        }
+
+        func textViewDidChangeSelection(_ notification: Notification) {
+            textView?.syncTypingAttributes()
         }
     }
 }
@@ -200,8 +213,11 @@ private final class SlimScroller: NSScroller {
     override func drawKnobSlot(in slotRect: NSRect, highlight flag: Bool) {}
 }
 
-// MARK: - PlaceholderTextView with Smart Lists, Live Inline Calculations & Full Keyboard Shortcuts
+// MARK: - PlaceholderTextView with Smart Lists, Gray Markers, Indentation, Orange Math Symbols & Plain-Text Copy
 private final class PlaceholderTextView: NSTextView {
+    var baseFont: NSFont = NSFont.systemFont(ofSize: 15, weight: .regular)
+    var primaryTextColor: NSColor = .white
+    var listMarkerColor: NSColor = NSColor(white: 0.52, alpha: 1.0)
     var placeholderString: String = "" {
         didSet { needsDisplay = true }
     }
@@ -213,8 +229,163 @@ private final class PlaceholderTextView: NSTextView {
     private var lineEvaluations: [NoteLineEvaluation] = []
     private let resultAccentColor = NSColor(red: 1.0, green: 0.54, blue: 0.17, alpha: 1.0) // #FF8A2B
 
-    func recomputeMath() {
+    private static let bulletRegex = try? NSRegularExpression(pattern: #"^([ \t]*)(•) "#)
+    private static let numberedRegex = try? NSRegularExpression(pattern: #"^([ \t]*)(\d+\.) "#)
+    private static let mathSymbolSet: Set<unichar> = Set("+-*×/÷^%()=".utf16)
+
+    func recomputeMathAndStyle() {
         lineEvaluations = NoteMathEngine.evaluateLines(in: string)
+        applyVisualStyling()
+        syncTypingAttributes()
+    }
+
+    private func defaultParagraphStyle() -> NSParagraphStyle {
+        let style = NSMutableParagraphStyle()
+        style.lineSpacing = 3
+        style.firstLineHeadIndent = 0
+        style.headIndent = 0
+        return style
+    }
+
+    private func listParagraphStyle(isNumbered: Bool) -> NSParagraphStyle {
+        let style = NSMutableParagraphStyle()
+        style.lineSpacing = 3
+        style.firstLineHeadIndent = 10
+        style.headIndent = isNumbered ? 28 : 22
+        return style
+    }
+
+    func syncTypingAttributes() {
+        let nsText = string as NSString
+        let sel = selectedRange()
+        var pStyle = defaultParagraphStyle()
+        if sel.location <= nsText.length {
+            let lineRange = nsText.lineRange(for: NSRange(location: sel.location, length: 0))
+            let lineStr = nsText.substring(with: lineRange)
+            let lineNS = lineStr as NSString
+            let full = NSRange(location: 0, length: lineNS.length)
+            if Self.bulletRegex?.firstMatch(in: lineStr, range: full) != nil {
+                pStyle = listParagraphStyle(isNumbered: false)
+            } else if Self.numberedRegex?.firstMatch(in: lineStr, range: full) != nil {
+                pStyle = listParagraphStyle(isNumbered: true)
+            }
+        }
+
+        typingAttributes = [
+            .font: baseFont,
+            .foregroundColor: primaryTextColor,
+            .paragraphStyle: pStyle
+        ]
+    }
+
+    /// Styles list markers in gray with indentation, and math symbols on calculating lines in orange.
+    /// Does not modify characters, so undo history and cursor stay completely intact.
+    private func applyVisualStyling() {
+        guard let storage = textStorage else { return }
+        let fullLength = storage.length
+        guard fullLength > 0 else { return }
+
+        let savedSelection = selectedRange()
+        let fullRange = NSRange(location: 0, length: fullLength)
+        let nsText = storage.string as NSString
+
+        storage.beginEditing()
+
+        // 1. Reset base appearance
+        storage.setAttributes([
+            .font: baseFont,
+            .foregroundColor: primaryTextColor,
+            .paragraphStyle: defaultParagraphStyle()
+        ], range: fullRange)
+
+        // 2. Style bullet & numbered list markers (gray marker ONLY + subtle indentation)
+        let bulletStyle = listParagraphStyle(isNumbered: false)
+        let numberedStyle = listParagraphStyle(isNumbered: true)
+
+        var location = 0
+        while location < fullLength {
+            let lineRange = nsText.lineRange(for: NSRange(location: location, length: 0))
+            let lineStr = nsText.substring(with: lineRange)
+            let lineNS = lineStr as NSString
+            let localRange = NSRange(location: 0, length: lineNS.length)
+
+            if let match = Self.bulletRegex?.firstMatch(in: lineStr, range: localRange) {
+                storage.addAttribute(.paragraphStyle, value: bulletStyle, range: lineRange)
+                let markerLocal = match.range(at: 2)
+                let markerGlobal = NSRange(location: lineRange.location + markerLocal.location, length: markerLocal.length)
+                storage.addAttribute(.foregroundColor, value: listMarkerColor, range: markerGlobal)
+            } else if let match = Self.numberedRegex?.firstMatch(in: lineStr, range: localRange) {
+                storage.addAttribute(.paragraphStyle, value: numberedStyle, range: lineRange)
+                let numLocal = match.range(at: 2)
+                let numGlobal = NSRange(location: lineRange.location + numLocal.location, length: numLocal.length)
+                storage.addAttribute(.foregroundColor, value: listMarkerColor, range: numGlobal)
+            }
+
+            location = NSMaxRange(lineRange)
+            if lineRange.length == 0 { break }
+        }
+
+        // 3. Highlight math symbols in warm orange on actively calculating lines
+        for eval in lineEvaluations {
+            guard eval.lineRange.length > 0, NSMaxRange(eval.lineRange) <= fullLength else { continue }
+            let start = eval.lineRange.location
+            let end = NSMaxRange(eval.lineRange)
+
+            // Skip optional list prefix so e.g. "1." dot isn't touched
+            var scanStart = start
+            let lineStr = nsText.substring(with: eval.lineRange)
+            let localRange = NSRange(location: 0, length: (lineStr as NSString).length)
+            if let m = Self.bulletRegex?.firstMatch(in: lineStr, range: localRange) {
+                scanStart = start + m.range.length
+            } else if let m = Self.numberedRegex?.firstMatch(in: lineStr, range: localRange) {
+                scanStart = start + m.range.length
+            }
+
+            for idx in scanStart..<end {
+                let ch = nsText.character(at: idx)
+                if Self.mathSymbolSet.contains(ch) {
+                    storage.addAttribute(.foregroundColor, value: resultAccentColor, range: NSRange(location: idx, length: 1))
+                }
+            }
+        }
+
+        storage.endEditing()
+
+        if savedSelection.location <= fullLength {
+            setSelectedRange(savedSelection)
+        }
+    }
+
+    // MARK: - Always Copy / Cut as Unformatted Plain Text (zero RTF, zero colors/indentation)
+    override func copy(_ sender: Any?) {
+        guard allowCopyPaste else { return }
+        let sel = selectedRange()
+        guard sel.length > 0 else { return }
+        let nsText = string as NSString
+        guard NSMaxRange(sel) <= nsText.length else { return }
+
+        let selectedPlain = nsText.substring(with: sel)
+        let plainWithMath = NoteMathEngine.renderedPlainText(from: selectedPlain)
+
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(plainWithMath, forType: .string)
+    }
+
+    override func cut(_ sender: Any?) {
+        guard allowCopyPaste else { return }
+        let sel = selectedRange()
+        guard sel.length > 0 else { return }
+        copy(sender)
+        if shouldChangeText(in: sel, replacementString: "") {
+            replaceCharacters(in: sel, with: "")
+            didChangeText()
+        }
+    }
+
+    override func paste(_ sender: Any?) {
+        guard allowCopyPaste else { return }
+        pasteAsPlainText(sender)
     }
 
     // MARK: - Smart List Triggers ("- " -> "• ", "1. " -> numbered list)
@@ -242,7 +413,7 @@ private final class PlaceholderTextView: NSTextView {
                         }
                     }
 
-                    // Trigger 2: "1." (or "<N>.") + space -> numbered list item (clean normalized spacing)
+                    // Trigger 2: "1." (or "<N>.") + space -> numbered list item
                     if let numMatch = prefix.range(of: #"^([ \t]*)(\d+)\.$"#, options: .regularExpression) {
                         let clean = String(prefix[numMatch])
                         let replacement = "\(clean) "
@@ -277,7 +448,6 @@ private final class PlaceholderTextView: NSTextView {
                 let content = nsLine.substring(with: match.range(at: 2)).trimmingCharacters(in: .whitespaces)
 
                 if content.isEmpty && fullLineTrimmedNewline.trimmingCharacters(in: .whitespaces) == "•" {
-                    // Empty bullet item -> exit list cleanly
                     let clearRange = NSRange(location: lineRange.location, length: sel.location - lineRange.location)
                     if shouldChangeText(in: clearRange, replacementString: "") {
                         replaceCharacters(in: clearRange, with: "")
@@ -305,7 +475,6 @@ private final class PlaceholderTextView: NSTextView {
                 let content = nsLine.substring(with: match.range(at: 3)).trimmingCharacters(in: .whitespaces)
 
                 if content.isEmpty && fullLineTrimmedNewline.trimmingCharacters(in: .whitespaces) == "\(numStr)." {
-                    // Empty numbered item -> exit list cleanly
                     let clearRange = NSRange(location: lineRange.location, length: sel.location - lineRange.location)
                     if shouldChangeText(in: clearRange, replacementString: "") {
                         replaceCharacters(in: clearRange, with: "")
@@ -349,7 +518,7 @@ private final class PlaceholderTextView: NSTextView {
         super.deleteBackward(sender)
     }
 
-    // MARK: - Keyboard Shortcuts (⌘A, ⌘C, ⌘V, ⌘X, ⌘Z)
+    // MARK: - Keyboard Shortcuts (⌘A, ⌘C plain text, ⌘V plain text, ⌘X plain text, ⌘Z)
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         guard event.type == .keyDown else {
             return super.performKeyEquivalent(with: event)
@@ -398,9 +567,8 @@ private final class PlaceholderTextView: NSTextView {
 
         // 1. Placeholder
         if string.isEmpty && !placeholderString.isEmpty {
-            let font = self.font ?? NSFont.systemFont(ofSize: 15, weight: .regular)
             let attrs: [NSAttributedString.Key: Any] = [
-                .font: font,
+                .font: baseFont,
                 .foregroundColor: placeholderColor
             ]
             let origin = textContainerOrigin
@@ -421,14 +589,12 @@ private final class PlaceholderTextView: NSTextView {
               let textContainer = self.textContainer else { return }
 
         let origin = textContainerOrigin
-        let baseFont = self.font ?? NSFont.systemFont(ofSize: 15, weight: .regular)
         let resultFont = NSFont.monospacedDigitSystemFont(ofSize: baseFont.pointSize, weight: .medium)
         let totalFont = NSFont.monospacedDigitSystemFont(ofSize: baseFont.pointSize, weight: .semibold)
         let nsLength = (string as NSString).length
 
         for eval in lineEvaluations {
             guard eval.lineRange.length > 0, NSMaxRange(eval.lineRange) <= nsLength else { continue }
-            // Anchor right after the last visible character on that line
             let lastCharRange = NSRange(location: NSMaxRange(eval.lineRange) - 1, length: 1)
             let glyphRange = layoutManager.glyphRange(forCharacterRange: lastCharRange, actualCharacterRange: nil)
             guard glyphRange.length > 0 else { continue }
