@@ -129,9 +129,9 @@ private struct NativeNotesTextEditor: NSViewRepresentable {
         textView.primaryTextColor = palette.nsTextColor
         textView.listMarkerColor = palette.isLight ? NSColor(white: 0.48, alpha: 1.0) : NSColor(white: 0.52, alpha: 1.0)
         textView.subtleSymbolColor = palette.isLight ? NSColor(white: 0.56, alpha: 1.0) : NSColor(white: 0.45, alpha: 1.0)
-        textView.resultGreenColor = palette.isLight
-            ? NSColor(red: 0.11, green: 0.64, blue: 0.33, alpha: 1.0)
-            : NSColor(red: 0.24, green: 0.84, blue: 0.48, alpha: 1.0)
+        textView.resultColor = palette.isLight
+            ? NSColor(red: 0.17, green: 0.39, blue: 0.87, alpha: 1.0) // #2B63DE
+            : NSColor(red: 0.31, green: 0.53, blue: 1.00, alpha: 1.0) // #4F87FF
         textView.textColor = palette.nsTextColor
         textView.insertionPointColor = palette.nsTextColor
         textView.textContainerInset = NSSize(width: 0, height: 4)
@@ -161,9 +161,9 @@ private struct NativeNotesTextEditor: NSViewRepresentable {
         textView.primaryTextColor = palette.nsTextColor
         textView.listMarkerColor = palette.isLight ? NSColor(white: 0.48, alpha: 1.0) : NSColor(white: 0.52, alpha: 1.0)
         textView.subtleSymbolColor = palette.isLight ? NSColor(white: 0.56, alpha: 1.0) : NSColor(white: 0.45, alpha: 1.0)
-        textView.resultGreenColor = palette.isLight
-            ? NSColor(red: 0.11, green: 0.64, blue: 0.33, alpha: 1.0)
-            : NSColor(red: 0.24, green: 0.84, blue: 0.48, alpha: 1.0)
+        textView.resultColor = palette.isLight
+            ? NSColor(red: 0.17, green: 0.39, blue: 0.87, alpha: 1.0) // #2B63DE
+            : NSColor(red: 0.31, green: 0.53, blue: 1.00, alpha: 1.0) // #4F87FF
         textView.insertionPointColor = palette.nsTextColor
         textView.placeholderColor = palette.nsPlaceholderColor
         textView.placeholderString = placeholder
@@ -227,7 +227,7 @@ private final class PlaceholderTextView: NSTextView {
     var primaryTextColor: NSColor = .white
     var listMarkerColor: NSColor = NSColor(white: 0.52, alpha: 1.0)
     var subtleSymbolColor: NSColor = NSColor(white: 0.45, alpha: 1.0)
-    var resultGreenColor: NSColor = NSColor(red: 0.24, green: 0.84, blue: 0.48, alpha: 1.0)
+    var resultColor: NSColor = NSColor(red: 0.31, green: 0.53, blue: 1.00, alpha: 1.0)
     var placeholderString: String = "" {
         didSet { needsDisplay = true }
     }
@@ -629,7 +629,7 @@ private final class PlaceholderTextView: NSTextView {
                 ]
                 let numAttrs: [NSAttributedString.Key: Any] = [
                     .font: fontToUse,
-                    .foregroundColor: resultGreenColor
+                    .foregroundColor: resultColor
                 ]
                 eqPart.draw(at: drawPoint, withAttributes: eqAttrs)
                 let eqWidth = eqPart.size(withAttributes: eqAttrs).width
@@ -637,7 +637,7 @@ private final class PlaceholderTextView: NSTextView {
             } else {
                 let attrs: [NSAttributedString.Key: Any] = [
                     .font: fontToUse,
-                    .foregroundColor: resultGreenColor
+                    .foregroundColor: resultColor
                 ]
                 (eval.displayText as NSString).draw(at: drawPoint, withAttributes: attrs)
             }
