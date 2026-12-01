@@ -128,6 +128,10 @@ private struct NativeNotesTextEditor: NSViewRepresentable {
         textView.font = textView.baseFont
         textView.primaryTextColor = palette.nsTextColor
         textView.listMarkerColor = palette.isLight ? NSColor(white: 0.48, alpha: 1.0) : NSColor(white: 0.52, alpha: 1.0)
+        textView.subtleSymbolColor = palette.isLight ? NSColor(white: 0.56, alpha: 1.0) : NSColor(white: 0.45, alpha: 1.0)
+        textView.resultGreenColor = palette.isLight
+            ? NSColor(red: 0.11, green: 0.64, blue: 0.33, alpha: 1.0)
+            : NSColor(red: 0.24, green: 0.84, blue: 0.48, alpha: 1.0)
         textView.textColor = palette.nsTextColor
         textView.insertionPointColor = palette.nsTextColor
         textView.textContainerInset = NSSize(width: 0, height: 4)
@@ -156,6 +160,10 @@ private struct NativeNotesTextEditor: NSViewRepresentable {
         let themeChanged = textView.primaryTextColor != palette.nsTextColor
         textView.primaryTextColor = palette.nsTextColor
         textView.listMarkerColor = palette.isLight ? NSColor(white: 0.48, alpha: 1.0) : NSColor(white: 0.52, alpha: 1.0)
+        textView.subtleSymbolColor = palette.isLight ? NSColor(white: 0.56, alpha: 1.0) : NSColor(white: 0.45, alpha: 1.0)
+        textView.resultGreenColor = palette.isLight
+            ? NSColor(red: 0.11, green: 0.64, blue: 0.33, alpha: 1.0)
+            : NSColor(red: 0.24, green: 0.84, blue: 0.48, alpha: 1.0)
         textView.insertionPointColor = palette.nsTextColor
         textView.placeholderColor = palette.nsPlaceholderColor
         textView.placeholderString = placeholder
@@ -218,6 +226,8 @@ private final class PlaceholderTextView: NSTextView {
     var baseFont: NSFont = NSFont.systemFont(ofSize: 15, weight: .regular)
     var primaryTextColor: NSColor = .white
     var listMarkerColor: NSColor = NSColor(white: 0.52, alpha: 1.0)
+    var subtleSymbolColor: NSColor = NSColor(white: 0.45, alpha: 1.0)
+    var resultGreenColor: NSColor = NSColor(red: 0.24, green: 0.84, blue: 0.48, alpha: 1.0)
     var placeholderString: String = "" {
         didSet { needsDisplay = true }
     }
@@ -227,11 +237,12 @@ private final class PlaceholderTextView: NSTextView {
     var allowCopyPaste: Bool = true
 
     private var lineEvaluations: [NoteLineEvaluation] = []
-    private let resultAccentColor = NSColor(red: 1.0, green: 0.54, blue: 0.17, alpha: 1.0) // #FF8A2B
+    private let operatorAccentColor = NSColor(red: 1.0, green: 0.54, blue: 0.17, alpha: 1.0) // #FF8A2B
 
     private static let bulletRegex = try? NSRegularExpression(pattern: #"^([ \t]*)(•) "#)
     private static let numberedRegex = try? NSRegularExpression(pattern: #"^([ \t]*)(\d+\.) "#)
-    private static let mathSymbolSet: Set<unichar> = Set("+-*×/÷^%()=".utf16)
+    private static let mathOperatorSet: Set<unichar> = Set("+-*×/÷^%".utf16)
+    private static let subtleMathSymbolSet: Set<unichar> = Set("()=".utf16)
 
     func recomputeMathAndStyle() {
         lineEvaluations = NoteMathEngine.evaluateLines(in: string)
@@ -343,8 +354,10 @@ private final class PlaceholderTextView: NSTextView {
 
             for idx in scanStart..<end {
                 let ch = nsText.character(at: idx)
-                if Self.mathSymbolSet.contains(ch) {
-                    storage.addAttribute(.foregroundColor, value: resultAccentColor, range: NSRange(location: idx, length: 1))
+                if Self.mathOperatorSet.contains(ch) {
+                    storage.addAttribute(.foregroundColor, value: operatorAccentColor, range: NSRange(location: idx, length: 1))
+                } else if Self.subtleMathSymbolSet.contains(ch) {
+                    storage.addAttribute(.foregroundColor, value: subtleSymbolColor, range: NSRange(location: idx, length: 1))
                 }
             }
         }
@@ -605,11 +618,29 @@ private final class PlaceholderTextView: NSTextView {
                 y: origin.y + charRect.minY
             )
 
-            let attrs: [NSAttributedString.Key: Any] = [
-                .font: eval.isTotal ? totalFont : resultFont,
-                .foregroundColor: resultAccentColor
-            ]
-            (eval.displayText as NSString).draw(at: drawPoint, withAttributes: attrs)
+            // Draw results in crisp green (and subtle gray for the "=" prefix on "total = <sum>")
+            let fontToUse = eval.isTotal ? totalFont : resultFont
+            if eval.isTotal && eval.displayText.hasPrefix(" = ") {
+                let eqPart = " = " as NSString
+                let numPart = String(eval.displayText.dropFirst(3)) as NSString
+                let eqAttrs: [NSAttributedString.Key: Any] = [
+                    .font: fontToUse,
+                    .foregroundColor: subtleSymbolColor
+                ]
+                let numAttrs: [NSAttributedString.Key: Any] = [
+                    .font: fontToUse,
+                    .foregroundColor: resultGreenColor
+                ]
+                eqPart.draw(at: drawPoint, withAttributes: eqAttrs)
+                let eqWidth = eqPart.size(withAttributes: eqAttrs).width
+                numPart.draw(at: NSPoint(x: drawPoint.x + eqWidth, y: drawPoint.y), withAttributes: numAttrs)
+            } else {
+                let attrs: [NSAttributedString.Key: Any] = [
+                    .font: fontToUse,
+                    .foregroundColor: resultGreenColor
+                ]
+                (eval.displayText as NSString).draw(at: drawPoint, withAttributes: attrs)
+            }
         }
     }
 }
