@@ -118,6 +118,18 @@ public struct NotchGeometry {
         )
     }
 
+    /// Forgiving hover-out boundary: adds a subtle transparent slip buffer on left, right, and bottom
+    /// so slight mouse slips past the edges or beneath the bottom navigation pill don't accidentally close Taskly.
+    public static func hoverKeepOpenFrame(from windowFrame: CGRect, slipMarginX: CGFloat = 16, slipMarginBottom: CGFloat = 16) -> CGRect {
+        let visible = visiblePanelFrame(from: windowFrame)
+        return CGRect(
+            x: visible.minX - slipMarginX,
+            y: visible.minY - slipMarginBottom,
+            width: visible.width + (slipMarginX * 2),
+            height: visible.height + slipMarginBottom
+        )
+    }
+
     public static func hoverTriggerFrame(on screen: NSScreen, triggerWidth: CGFloat = 260, triggerHeight: CGFloat = 34) -> CGRect {
         let screenFrame = screen.frame
         let h = notchHeight(on: screen)

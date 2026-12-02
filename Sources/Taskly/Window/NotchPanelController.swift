@@ -257,8 +257,8 @@ public final class NotchPanelController: ObservableObject {
         let screen = NotchGeometry.screenForPoint(location)
 
         if panel.isVisible {
-            let visibleFrame = NotchGeometry.visiblePanelFrame(from: panel.frame)
-            if !visibleFrame.contains(location) {
+            let keepOpenFrame = NotchGeometry.hoverKeepOpenFrame(from: panel.frame)
+            if !keepOpenFrame.contains(location) {
                 hide()
             }
         } else {
