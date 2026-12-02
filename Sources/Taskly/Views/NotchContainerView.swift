@@ -65,13 +65,13 @@ public struct NotchContainerView: View {
                     }
                 }
             )
-            .shadow(color: Color.black.opacity(palette.isLight ? 0.14 : 0.28), radius: 14, x: 0, y: 6)
-            .shadow(color: Color.black.opacity(palette.isLight ? 0.06 : 0.14), radius: 4, x: 0, y: 2)
+            .shadow(color: Color.black.opacity(palette.isLight ? 0.21 : 0.40), radius: 16, x: 0, y: 7)
+            .shadow(color: Color.black.opacity(palette.isLight ? 0.10 : 0.22), radius: 5, x: 0, y: 2)
 
             // Centered Floating Bottom Navigation Pill + Detached Settings Circle
             BottomNavPill(currentTab: $appState.currentTab)
-                .shadow(color: Color.black.opacity(palette.isLight ? 0.14 : 0.26), radius: 10, x: 0, y: 4)
-                .shadow(color: Color.black.opacity(palette.isLight ? 0.06 : 0.12), radius: 3, x: 0, y: 1)
+                .shadow(color: Color.black.opacity(palette.isLight ? 0.20 : 0.36), radius: 12, x: 0, y: 5)
+                .shadow(color: Color.black.opacity(palette.isLight ? 0.10 : 0.18), radius: 4, x: 0, y: 1.5)
                 .padding(.bottom, 2)
         }
         .padding(.horizontal, NotchGeometry.shadowMarginX)

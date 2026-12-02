@@ -72,8 +72,8 @@ public struct NotchGeometry {
     }
 
     // Transparent margin around visible card/pill so drop shadows render smoothly without clipping
-    public static let shadowMarginX: CGFloat = 28
-    public static let shadowMarginBottom: CGFloat = 28
+    public static let shadowMarginX: CGFloat = 32
+    public static let shadowMarginBottom: CGFloat = 32
 
     /// Consistent height across MacBook, horizontal/vertical monitors, and 4K/5K displays using clamped shortest edge
     public static func minHeight(on screen: NSScreen) -> CGFloat {

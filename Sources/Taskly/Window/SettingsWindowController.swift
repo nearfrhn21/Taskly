@@ -44,8 +44,8 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     private func createWindow() {
-        let width: CGFloat = 448   // 400 modal + 24*2 shadow margin
-        let height: CGFloat = 398  // 350 modal + 24*2 shadow margin
+        let width: CGFloat = 456   // 400 modal + 28*2 shadow margin
+        let height: CGFloat = 424  // 368 modal + 28*2 shadow margin
 
         let panel = SettingsModalPanel(
             contentRect: NSRect(x: 0, y: 0, width: width, height: height),

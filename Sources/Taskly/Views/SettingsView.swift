@@ -61,36 +61,61 @@ public struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         sectionHeader("APPEARANCE", palette: palette)
 
-                        HStack {
+                        HStack(spacing: 10) {
+                            settingIcon("paintbrush", palette: palette)
+
                             Text("Theme")
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundColor(palette.textPrimary)
 
                             Spacer()
 
-                            HStack(spacing: 4) {
+                            // Scalable Theme Dropdown Menu
+                            Menu {
                                 ForEach(AppTheme.allCases) { themeOption in
-                                    let isSelected = (appState.theme == themeOption)
-                                    Text(themeOption.displayName)
-                                        .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
-                                        .foregroundColor(isSelected ? .white : palette.textSecondary)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 5)
-                                        .background(
-                                            Capsule()
-                                                .fill(isSelected ? NotchTheme.orange : palette.surfaceHighlight)
-                                        )
-                                        .contentShape(Rectangle())
-                                        .onTapGesture {
-                                            withAnimation(.easeInOut(duration: 0.15)) {
-                                                appState.theme = themeOption
+                                    Button(action: {
+                                        withAnimation(.easeInOut(duration: 0.15)) {
+                                            appState.theme = themeOption
+                                        }
+                                    }) {
+                                        HStack {
+                                            Text(themeOption.displayName)
+                                            if appState.theme == themeOption {
+                                                Image(systemName: "checkmark")
                                             }
                                         }
+                                    }
                                 }
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: themeIconName(for: appState.theme))
+                                        .font(.system(size: 11, weight: .medium))
+                                        .foregroundColor(NotchTheme.orange)
+
+                                    Text(appState.theme.displayName)
+                                        .font(.system(size: 12, weight: .medium))
+                                        .foregroundColor(palette.textPrimary)
+
+                                    Image(systemName: "chevron.up.chevron.down")
+                                        .font(.system(size: 9, weight: .semibold))
+                                        .foregroundColor(palette.textSecondary)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .fill(palette.surfaceHighlight)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .stroke(palette.divider, lineWidth: 0.8)
+                                )
                             }
+                            .menuStyle(.borderlessButton)
+                            .fixedSize()
                         }
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
+                        .padding(.vertical, 8)
                         .background(
                             RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 .fill(palette.isLight ? Color.black.opacity(0.04) : Color.white.opacity(0.06))
@@ -103,6 +128,7 @@ public struct SettingsView: View {
 
                         VStack(spacing: 0) {
                             settingToggleRow(
+                                icon: "checkmark.square",
                                 title: "Task marked as done",
                                 isOn: $appState.soundOnTaskComplete,
                                 palette: palette
@@ -113,6 +139,7 @@ public struct SettingsView: View {
                             Divider().background(palette.divider).padding(.horizontal, 12)
 
                             settingToggleRow(
+                                icon: "doc.on.doc",
                                 title: "Copying from notes",
                                 isOn: $appState.soundOnNotesCopy,
                                 palette: palette
@@ -123,6 +150,7 @@ public struct SettingsView: View {
                             Divider().background(palette.divider).padding(.horizontal, 12)
 
                             settingToggleRow(
+                                icon: "bell",
                                 title: "Timer finished",
                                 isOn: $appState.soundOnTimerFinish,
                                 palette: palette
@@ -142,6 +170,7 @@ public struct SettingsView: View {
 
                         VStack(spacing: 0) {
                             settingToggleRow(
+                                icon: "doc.on.clipboard",
                                 title: "Allow copy & paste items",
                                 isOn: $appState.allowCopyPasteItems,
                                 palette: palette
@@ -150,6 +179,7 @@ public struct SettingsView: View {
                             Divider().background(palette.divider).padding(.horizontal, 12)
 
                             settingToggleRow(
+                                icon: "power",
                                 title: "Open app at startup",
                                 isOn: $appState.launchAtLogin,
                                 palette: palette
@@ -164,7 +194,7 @@ public struct SettingsView: View {
                 .padding(18)
             }
         }
-        .frame(width: 400, height: 350)
+        .frame(width: 400, height: 368)
         .background(
             ZStack {
                 if palette.isLiquidGlass {
@@ -189,9 +219,30 @@ public struct SettingsView: View {
                 }
             }
         )
-        .shadow(color: Color.black.opacity(palette.isLight ? 0.16 : 0.32), radius: 16, x: 0, y: 8)
-        .shadow(color: Color.black.opacity(palette.isLight ? 0.06 : 0.14), radius: 4, x: 0, y: 2)
-        .padding(24)
+        .shadow(color: Color.black.opacity(palette.isLight ? 0.22 : 0.44), radius: 18, x: 0, y: 9)
+        .shadow(color: Color.black.opacity(palette.isLight ? 0.10 : 0.22), radius: 5, x: 0, y: 2)
+        .padding(28)
+    }
+
+    private func themeIconName(for theme: AppTheme) -> String {
+        switch theme {
+        case .dark: return "moon.fill"
+        case .light: return "sun.max.fill"
+        case .liquidGlass: return "sparkles"
+        }
+    }
+
+    @ViewBuilder
+    private func settingIcon(_ systemName: String, palette: ThemePalette) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(palette.surfaceHighlight)
+                .frame(width: 24, height: 24)
+
+            Image(systemName: systemName)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundColor(palette.textSecondary)
+        }
     }
 
     @ViewBuilder
@@ -205,12 +256,15 @@ public struct SettingsView: View {
 
     @ViewBuilder
     private func settingToggleRow(
+        icon: String,
         title: String,
         isOn: Binding<Bool>,
         palette: ThemePalette,
         onChange: ((Bool) -> Void)? = nil
     ) -> some View {
-        HStack {
+        HStack(spacing: 10) {
+            settingIcon(icon, palette: palette)
+
             Text(title)
                 .font(.system(size: 13, weight: .regular))
                 .foregroundColor(palette.textPrimary)
