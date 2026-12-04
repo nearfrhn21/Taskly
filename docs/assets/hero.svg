@@ -1,0 +1,255 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-label="Taskly anchored inside the MacBook notch">
+  <defs>
+    <!-- Outer studio canvas gradient -->
+    <linearGradient id="studioBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0C0D12"/>
+      <stop offset="50%" stop-color="#12131C"/>
+      <stop offset="100%" stop-color="#0A0B10"/>
+    </linearGradient>
+
+    <!-- Soft warm ambient glows behind the MacBook display -->
+    <radialGradient id="glowWarm" cx="50%" cy="32%" r="48%">
+      <stop offset="0%" stop-color="#FF6B35" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#7B61FF" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#0C0D12" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Simulated macOS wallpaper inside display -->
+    <linearGradient id="wallpaper" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E2338"/>
+      <stop offset="35%" stop-color="#2D274A"/>
+      <stop offset="70%" stop-color="#4A2A48"/>
+      <stop offset="100%" stop-color="#211D30"/>
+    </linearGradient>
+
+    <radialGradient id="wallGlow1" cx="22%" cy="72%" r="45%">
+      <stop offset="0%" stop-color="#FF7A45" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FF7A45" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="wallGlow2" cx="80%" cy="62%" r="42%">
+      <stop offset="0%" stop-color="#5B7CFA" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#5B7CFA" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- MacBook display bezel gradient -->
+    <linearGradient id="bezelEdge" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3E414C"/>
+      <stop offset="100%" stop-color="#1B1D24"/>
+    </linearGradient>
+
+    <!-- Soft drop shadow for Taskly card -->
+    <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000000" flood-opacity="0.48"/>
+    </filter>
+
+    <filter id="pillShadow" x="-20%" y="-30%" width="140%" height="180%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.42"/>
+    </filter>
+
+    <clipPath id="screenClip">
+      <rect x="92" y="54" width="1016" height="516" rx="18"/>
+    </clipPath>
+
+    <clipPath id="outerClip">
+      <rect x="0" y="0" width="1200" height="600" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#outerClip)">
+    <!-- Studio Background -->
+    <rect width="1200" height="600" fill="url(#studioBg)"/>
+    <rect width="1200" height="600" fill="url(#glowWarm)"/>
+
+    <!-- Subtle decorative grid lines -->
+    <g opacity="0.04" stroke="#FFFFFF" stroke-width="1">
+      <line x1="0" y1="150" x2="1200" y2="150"/>
+      <line x1="0" y1="300" x2="1200" y2="300"/>
+      <line x1="0" y1="450" x2="1200" y2="450"/>
+      <line x1="300" y1="0" x2="300" y2="600"/>
+      <line x1="600" y1="0" x2="600" y2="600"/>
+      <line x1="900" y1="0" x2="900" y2="600"/>
+    </g>
+
+    <!-- MacBook Outer Frame -->
+    <rect x="78" y="40" width="1044" height="546" rx="28" fill="#0B0C10" stroke="url(#bezelEdge)" stroke-width="2"/>
+
+    <!-- MacBook Screen Area -->
+    <g clip-path="url(#screenClip)">
+      <!-- macOS Abstract Wallpaper -->
+      <rect x="92" y="54" width="1016" height="516" fill="url(#wallpaper)"/>
+      <rect x="92" y="54" width="1016" height="516" fill="url(#wallGlow1)"/>
+      <rect x="92" y="54" width="1016" height="516" fill="url(#wallGlow2)"/>
+
+      <!-- Subtle blurred background app window silhouette (left & right depth) -->
+      <rect x="132" y="168" width="270" height="330" rx="14" fill="#FFFFFF" fill-opacity="0.05" stroke="#FFFFFF" stroke-opacity="0.08"/>
+      <circle cx="152" cy="188" r="4.5" fill="#FF5F57" fill-opacity="0.45"/>
+      <circle cx="167" cy="188" r="4.5" fill="#FEBC2E" fill-opacity="0.45"/>
+      <circle cx="182" cy="188" r="4.5" fill="#28C840" fill-opacity="0.45"/>
+      <rect x="152" y="214" width="140" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.10"/>
+      <rect x="152" y="234" width="210" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.06"/>
+      <rect x="152" y="252" width="180" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.06"/>
+
+      <rect x="798" y="192" width="265" height="310" rx="14" fill="#FFFFFF" fill-opacity="0.05" stroke="#FFFFFF" stroke-opacity="0.08"/>
+      <rect x="818" y="218" width="110" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.10"/>
+      <rect x="818" y="240" width="210" height="90" rx="10" fill="#FFFFFF" fill-opacity="0.05"/>
+      <rect x="818" y="348" width="160" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.06"/>
+
+      <!-- macOS Menu Bar -->
+      <rect x="92" y="54" width="1016" height="34" fill="#000000" fill-opacity="0.34"/>
+      <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" fill="#FFFFFF" fill-opacity="0.86">
+        <!-- Left menu bar items -->
+        <text x="116" y="75" font-weight="700" font-size="14"></text>
+        <text x="144" y="75" font-weight="600">Finder</text>
+        <text x="198" y="75" fill-opacity="0.72">File</text>
+        <text x="234" y="75" fill-opacity="0.72">Edit</text>
+        <text x="272" y="75" fill-opacity="0.72">View</text>
+        <text x="316" y="75" fill-opacity="0.72">Window</text>
+
+        <!-- Right menu bar items -->
+        <text x="955" y="75" fill-opacity="0.80">Fri 10:42 AM</text>
+        <!-- Battery icon -->
+        <rect x="914" y="65" width="22" height="11" rx="2.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="1.2"/>
+        <rect x="916.5" y="67.5" width="15" height="6" rx="1" fill="#FFFFFF" fill-opacity="0.82"/>
+        <rect x="937" y="68.5" width="2" height="4" rx="1" fill="#FFFFFF" fill-opacity="0.72"/>
+        <!-- Wi-Fi waves -->
+        <path d="M890 74.5 a1.4 1.4 0 1 0 2.8 0 a1.4 1.4 0 1 0 -2.8 0" fill="#FFFFFF" fill-opacity="0.82"/>
+        <path d="M887 71.5 Q891.4 68 895.8 71.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.78" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M884.2 68.5 Q891.4 63.5 898.6 68.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="1.3" stroke-linecap="round"/>
+      </g>
+
+      <!-- ========================================================= -->
+      <!-- TASKLY EXPANDED NOTCH CARD (Anchored flush to top bezel!) -->
+      <!-- ========================================================= -->
+      <g filter="url(#cardShadow)">
+        <!-- Main Notch Panel Card (bottom-left & bottom-right 32px radius) -->
+        <path d="M 352 54 L 848 54 L 848 296 Q 848 328 816 328 L 384 328 Q 352 328 352 296 Z"
+              fill="#0A0A0C" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1"/>
+
+        <!-- Subtle Hardware Notch Camera Pill -->
+        <rect x="526" y="54" width="148" height="24" rx="10" fill="#000000"/>
+        <circle cx="600" cy="66" r="3.5" fill="#181C26"/>
+        <circle cx="600" cy="66" r="1.5" fill="#2A3B5C"/>
+
+        <!-- Input Row -->
+        <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif">
+          <!-- Input checkbox outline -->
+          <rect x="394" y="103" width="16" height="16" rx="4.5" fill="none" stroke="#8C8E8C" stroke-width="1.5" stroke-dasharray="2.5 2"/>
+          <text x="421" y="116" font-size="14.5" fill="#FFFFFF" fill-opacity="0.38">Press “Enter ↵” to add more task</text>
+
+          <!-- Task 1 -->
+          <g transform="translate(0, 140)">
+            <!-- Drag handle dots -->
+            <g fill="#8C8E8C" fill-opacity="0.55">
+              <circle cx="378" cy="11" r="1.2"/><circle cx="383" cy="11" r="1.2"/>
+              <circle cx="378" cy="16" r="1.2"/><circle cx="383" cy="16" r="1.2"/>
+              <circle cx="378" cy="21" r="1.2"/><circle cx="383" cy="21" r="1.2"/>
+            </g>
+            <!-- Unchecked box -->
+            <rect x="394" y="8" width="16" height="16" rx="4.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.88" stroke-width="1.5"/>
+            <text x="421" y="21" font-size="14.5" fill="#FFFFFF" font-weight="400">Finish product launch deck slides</text>
+            <line x1="394" y1="36" x2="816" y2="36" stroke="#2A2A2A" stroke-width="1"/>
+          </g>
+
+          <!-- Task 2 -->
+          <g transform="translate(0, 186)">
+            <g fill="#8C8E8C" fill-opacity="0.55">
+              <circle cx="378" cy="11" r="1.2"/><circle cx="383" cy="11" r="1.2"/>
+              <circle cx="378" cy="16" r="1.2"/><circle cx="383" cy="16" r="1.2"/>
+              <circle cx="378" cy="21" r="1.2"/><circle cx="383" cy="21" r="1.2"/>
+            </g>
+            <rect x="394" y="8" width="16" height="16" rx="4.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.88" stroke-width="1.5"/>
+            <text x="421" y="21" font-size="14.5" fill="#FFFFFF" font-weight="400">Send updated icon pack to Maya</text>
+            <!-- Subtle "Task added" orange badge -->
+            <rect x="734" y="5" width="76" height="22" rx="11" fill="#FF6B35" fill-opacity="0.16"/>
+            <text x="772" y="19.5" font-size="10.5" fill="#FF6B35" font-weight="600" text-anchor="middle">Task added</text>
+            <line x1="394" y1="36" x2="816" y2="36" stroke="#2A2A2A" stroke-width="1"/>
+          </g>
+
+          <!-- Task 3 (Completed) -->
+          <g transform="translate(0, 232)">
+            <g fill="#8C8E8C" fill-opacity="0.35">
+              <circle cx="378" cy="11" r="1.2"/><circle cx="383" cy="11" r="1.2"/>
+              <circle cx="378" cy="16" r="1.2"/><circle cx="383" cy="16" r="1.2"/>
+              <circle cx="378" cy="21" r="1.2"/><circle cx="383" cy="21" r="1.2"/>
+            </g>
+            <rect x="394" y="8" width="16" height="16" rx="4.5" fill="#FF6B35"/>
+            <path d="M398 16 L401 19 L406.5 13" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="421" y="21" font-size="14.5" fill="#FFFFFF" fill-opacity="0.46" text-decoration="line-through">Book morning coffee &amp; train tickets</text>
+            <line x1="394" y1="36" x2="816" y2="36" stroke="#2A2A2A" stroke-width="1"/>
+          </g>
+
+          <!-- Task 4 (Completed) -->
+          <g transform="translate(0, 278)">
+            <g fill="#8C8E8C" fill-opacity="0.35">
+              <circle cx="378" cy="11" r="1.2"/><circle cx="383" cy="11" r="1.2"/>
+              <circle cx="378" cy="16" r="1.2"/><circle cx="383" cy="16" r="1.2"/>
+              <circle cx="378" cy="21" r="1.2"/><circle cx="383" cy="21" r="1.2"/>
+            </g>
+            <rect x="394" y="8" width="16" height="16" rx="4.5" fill="#FF6B35"/>
+            <path d="M398 16 L401 19 L406.5 13" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="421" y="21" font-size="14.5" fill="#FFFFFF" fill-opacity="0.46" text-decoration="line-through">Review weekly sprint goals</text>
+          </g>
+
+          <!-- Slim Scrollbar on right edge -->
+          <rect x="836" y="102" width="5" height="196" rx="2.5" fill="#262626"/>
+          <rect x="836" y="102" width="5" height="92" rx="2.5" fill="#6D6D6D"/>
+        </g>
+      </g>
+
+      <!-- ========================================================= -->
+      <!-- FLOATING BOTTOM NAVIGATION PILL + DETACHED SETTINGS CIRCLE -->
+      <!-- ========================================================= -->
+      <g filter="url(#pillShadow)">
+        <!-- Main 5-tab pill -->
+        <rect x="466" y="344" width="222" height="44" rx="22" fill="#0B0B0D" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1"/>
+        <!-- Active tab capsule (Tasks) -->
+        <rect x="472" y="349" width="40" height="34" rx="17" fill="#2A2A2A"/>
+        <!-- Icon 1: Tasks (Active Orange) -->
+        <rect x="484" y="358" width="16" height="16" rx="4" fill="none" stroke="#FF6B35" stroke-width="1.7"/>
+        <path d="M488 366 L491 369 L496.5 363" fill="none" stroke="#FF6B35" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- Icon 2: Notes -->
+        <rect x="528" y="358" width="15" height="16" rx="3" fill="none" stroke="#8C8E8C" stroke-width="1.5"/>
+        <line x1="531.5" y1="363" x2="539.5" y2="363" stroke="#8C8E8C" stroke-width="1.4" stroke-linecap="round"/>
+        <line x1="531.5" y1="367.5" x2="537.5" y2="367.5" stroke="#8C8E8C" stroke-width="1.4" stroke-linecap="round"/>
+        <!-- Icon 3: Board -->
+        <rect x="570" y="358" width="16" height="16" rx="3.5" fill="none" stroke="#8C8E8C" stroke-width="1.5"/>
+        <circle cx="575.5" cy="363.5" r="1.6" fill="#8C8E8C"/>
+        <path d="M571.5 372 L576 367.5 L579 370 L582.5 366.5 L585 372" fill="none" stroke="#8C8E8C" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- Icon 4: Timer -->
+        <circle cx="621" cy="367" r="7.5" fill="none" stroke="#8C8E8C" stroke-width="1.5"/>
+        <line x1="621" y1="367" x2="621" y2="363" stroke="#8C8E8C" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="621" y1="367" x2="624.5" y2="367" stroke="#8C8E8C" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="618.5" y1="357.5" x2="623.5" y2="357.5" stroke="#8C8E8C" stroke-width="1.5" stroke-linecap="round"/>
+        <!-- Icon 5: Calendar -->
+        <rect x="656" y="359" width="16" height="15" rx="3.5" fill="none" stroke="#8C8E8C" stroke-width="1.5"/>
+        <line x1="656" y1="364" x2="672" y2="364" stroke="#8C8E8C" stroke-width="1.3"/>
+        <line x1="660" y1="357" x2="660" y2="360.5" stroke="#8C8E8C" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="668" y1="357" x2="668" y2="360.5" stroke="#8C8E8C" stroke-width="1.5" stroke-linecap="round"/>
+
+        <!-- Detached Settings Circle -->
+        <circle cx="718" cy="366" r="22" fill="#0B0B0D" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1"/>
+        <polygon points="718,358.5 724.5,362.2 724.5,369.8 718,373.5 711.5,369.8 711.5,362.2" fill="none" stroke="#8C8E8C" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="718" cy="366" r="2.3" fill="none" stroke="#8C8E8C" stroke-width="1.4"/>
+      </g>
+
+      <!-- Subtle floating editorial callout chips at bottom of wallpaper -->
+      <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="500">
+        <!-- Chip 1 -->
+        <rect x="172" y="456" width="278" height="38" rx="19" fill="#0C0D12" fill-opacity="0.72" stroke="#FFFFFF" stroke-opacity="0.14"/>
+        <circle cx="194" cy="475" r="4" fill="#FF6B35"/>
+        <text x="208" y="479.5" fill="#FFFFFF" fill-opacity="0.90">Hover the notch or press ⌥ Space</text>
+
+        <!-- Chip 2 -->
+        <rect x="466" y="456" width="270" height="38" rx="19" fill="#0C0D12" fill-opacity="0.72" stroke="#FFFFFF" stroke-opacity="0.14"/>
+        <circle cx="488" cy="475" r="4" fill="#2CFF76"/>
+        <text x="502" y="479.5" fill="#FFFFFF" fill-opacity="0.90">1.6 MB native app · 0% idle CPU</text>
+
+        <!-- Chip 3 -->
+        <rect x="752" y="456" width="276" height="38" rx="19" fill="#0C0D12" fill-opacity="0.72" stroke="#FFFFFF" stroke-opacity="0.14"/>
+        <circle cx="774" cy="475" r="4" fill="#A855F7"/>
+        <text x="788" y="479.5" fill="#FFFFFF" fill-opacity="0.90">7 themes · Custom soundscapes</text>
+      </g>
+    </g>
+  </g>
+</svg>
