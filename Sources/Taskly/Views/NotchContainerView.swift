@@ -52,8 +52,6 @@ public struct NotchContainerView: View {
                     switch palette.theme {
                     case .spiderVerse:
                         SpiderVersePanelBackdrop()
-                    case .barbie:
-                        BarbiePanelBackdrop()
                     case .dark, .light:
                         EmptyView()
                     default:

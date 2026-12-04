@@ -28,11 +28,6 @@ public struct OnboardingView: View {
                     }
                     .frame(width: 20, height: 22)
                     .padding(.bottom, 4)
-                case .barbie:
-                    BarbieBowEmblemShape()
-                        .fill(palette.accent)
-                        .frame(width: 24, height: 18)
-                        .padding(.bottom, 4)
                 case .dark, .light:
                     EmptyView()
                 default:

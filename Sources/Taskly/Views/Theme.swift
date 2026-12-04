@@ -31,7 +31,7 @@ public struct ThemePalette {
     public let isLight: Bool
 
     public var isSignatureTheme: Bool {
-        if theme == .spiderVerse || theme == .barbie {
+        if theme == .spiderVerse {
             return true
         }
         return ThemePluginRegistry.shared.descriptor(for: theme) != nil
@@ -132,37 +132,6 @@ public struct ThemePalette {
                 nsMathHighlightColor: NSColor(red: 0.0, green: 229.0 / 255.0, blue: 1.0, alpha: 1.0),
                 isLight: false
             )
-        case .barbie:
-            // Barbie Dreamhouse: Blush Cream (#FFF2F8) × Hot Barbie Pink (#E0218A) × Berry Velvet Text
-            return ThemePalette(
-                theme: .barbie,
-                panelBackground: Color(red: 1.00, green: 0.95, blue: 0.97), // #FFF2F8
-                usesMaterial: false,
-                usesDarkToggleThumb: false,
-                pillBackground: Color(red: 1.00, green: 0.94, blue: 0.97), // #FFF0F7
-                activePillHighlight: Color(red: 1.00, green: 0.84, blue: 0.92), // #FFD6EB
-                surfaceHighlight: NotchTheme.barbiePink.opacity(0.11),
-                accent: NotchTheme.barbiePink,
-                accentForeground: .white,
-                textPrimary: Color(red: 58.0 / 255.0, green: 14.0 / 255.0, blue: 40.0 / 255.0), // #3A0E28
-                textSecondary: Color(red: 122.0 / 255.0, green: 54.0 / 255.0, blue: 91.0 / 255.0), // #7A365B
-                textTertiary: Color(red: 168.0 / 255.0, green: 100.0 / 255.0, blue: 137.0 / 255.0), // #A86489
-                completedTextColor: Color(red: 122.0 / 255.0, green: 54.0 / 255.0, blue: 91.0 / 255.0).opacity(0.75),
-                placeholderColor: Color(red: 181.0 / 255.0, green: 114.0 / 255.0, blue: 150.0 / 255.0), // #B57296
-                iconMuted: Color(red: 163.0 / 255.0, green: 83.0 / 255.0, blue: 125.0 / 255.0), // #A3537D
-                cardBorder: Color(red: 242.0 / 255.0, green: 167.0 / 255.0, blue: 206.0 / 255.0), // #F2A7CE
-                divider: Color(red: 247.0 / 255.0, green: 198.0 / 255.0, blue: 223.0 / 255.0), // #F7C6DF
-                borderColor: NotchTheme.barbiePink.opacity(0.24),
-                scrollbarTrack: Color(red: 250.0 / 255.0, green: 212.0 / 255.0, blue: 232.0 / 255.0),
-                scrollbarThumb: NotchTheme.barbiePink.opacity(0.48),
-                mathHighlight: NotchTheme.barbiePink,
-                nsTextColor: NSColor(red: 58.0 / 255.0, green: 14.0 / 255.0, blue: 40.0 / 255.0, alpha: 1.0),
-                nsPlaceholderColor: NSColor(red: 181.0 / 255.0, green: 114.0 / 255.0, blue: 150.0 / 255.0, alpha: 1.0),
-                nsScrollerColor: NSColor(red: 224.0 / 255.0, green: 33.0 / 255.0, blue: 138.0 / 255.0, alpha: 0.48),
-                nsScrollerTrackColor: NSColor(red: 250.0 / 255.0, green: 212.0 / 255.0, blue: 232.0 / 255.0, alpha: 1.0),
-                nsMathHighlightColor: NSColor(red: 224.0 / 255.0, green: 33.0 / 255.0, blue: 138.0 / 255.0, alpha: 1.0),
-                isLight: true
-            )
         default:
             if let registered = ThemePluginRegistry.shared.descriptor(for: theme) {
                 return registered.palette
@@ -249,8 +218,6 @@ public struct NotchTheme {
     public static let orange = Color(red: 1.0, green: 137.0 / 255.0, blue: 44.0 / 255.0) // #FF892C
     public static let spiderRed = Color(red: 255.0 / 255.0, green: 42.0 / 255.0, blue: 75.0 / 255.0) // #FF2A4B
     public static let spiderCyan = Color(red: 0.0, green: 229.0 / 255.0, blue: 1.0) // #00E5FF
-    public static let barbiePink = Color(red: 224.0 / 255.0, green: 33.0 / 255.0, blue: 138.0 / 255.0) // #E0218A
-    public static let barbieLightPink = Color(red: 1.0, green: 119.0 / 255.0, blue: 194.0 / 255.0) // #FF77C2
     public static let iris = Color(red: 93.0 / 255.0, green: 95.0 / 255.0, blue: 239.0 / 255.0) // #5D5FEF
     public static let weekendRed = Color(red: 1.0, green: 0.0, blue: 68.0 / 255.0) // #FF0044
     public static let secondaryHoverOverlay = Color(red: 135.0 / 255.0, green: 135.0 / 255.0, blue: 135.0 / 255.0).opacity(0.50)

@@ -41,10 +41,6 @@ public struct SettingsView: View {
                                 .fill(palette.accent)
                         }
                         .frame(width: 17, height: 19)
-                    case .barbie:
-                        BarbieBowEmblemShape()
-                            .fill(palette.accent)
-                            .frame(width: 20, height: 15)
                     case .dark, .light:
                         TasklyIcon(
                             "Navigation/settings",
@@ -520,9 +516,7 @@ public struct SettingsView: View {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(
                             ThemePluginRegistry.shared.descriptor(for: palette.theme)?.dropdownBackground
-                                ?? (palette.theme == .barbie
-                                    ? Color(red: 1.00, green: 0.96, blue: 0.98)
-                                    : (palette.isLight ? Color(red: 0.98, green: 0.98, blue: 0.99) : Color(red: 0.11, green: 0.11, blue: 0.12)))
+                                ?? (palette.isLight ? Color(red: 0.98, green: 0.98, blue: 0.99) : Color(red: 0.11, green: 0.11, blue: 0.12))
                         )
                 )
                 .overlay(
@@ -544,8 +538,6 @@ public struct SettingsView: View {
                 switch palette.theme {
                 case .spiderVerse:
                     SpiderVerseSettingsBackdrop()
-                case .barbie:
-                    BarbieSettingsBackdrop()
                 case .dark, .light:
                     EmptyView()
                 default:
@@ -597,10 +589,6 @@ public struct SettingsView: View {
             SpiderEmblemShape()
                 .fill(color)
                 .frame(width: 13, height: 14)
-        case .barbie:
-            BarbieBowEmblemShape()
-                .fill(color)
-                .frame(width: 15, height: 11)
         default:
             if let registered = ThemePluginRegistry.shared.descriptor(for: theme) {
                 registered.makeDropdownIcon(color)

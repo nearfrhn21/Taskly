@@ -186,29 +186,6 @@ public final class SoundManager: NSObject, NSSoundDelegate {
                 Note(start: 0.32, duration: 0.48, freq: 880.00, amplitude: 0.46, attack: 0.005, decay: 5.0, waveform: .retroSynth, detuneCents: 6) // A5
             ])
 
-        // MARK: Barbie — Bubbly Dreamhouse celesta & sparkling pink glockenspiel
-        case (.barbie, .taskComplete):
-            return SoundSpec(totalDuration: 0.22, masterGain: 0.33, notes: [
-                // Bubbly bright sparkle pop
-                Note(start: 0.000, duration: 0.11, freq: 1046.50, amplitude: 0.44, attack: 0.003, decay: 20.0, waveform: .bell), // C6
-                Note(start: 0.040, duration: 0.12, freq: 1318.51, amplitude: 0.46, attack: 0.003, decay: 18.0, waveform: .bell), // E6
-                Note(start: 0.082, duration: 0.14, freq: 1567.98, amplitude: 0.48, attack: 0.003, decay: 16.0, waveform: .bell)  // G6
-            ])
-        case (.barbie, .notesCopy):
-            return SoundSpec(totalDuration: 0.12, masterGain: 0.27, notes: [
-                // Tiny glossy sparkle wink
-                Note(start: 0.000, duration: 0.10, freq: 1975.53, freqEnd: 2093.00, amplitude: 0.46, attack: 0.002, decay: 28.0, waveform: .bell) // B6 -> C7
-            ])
-        case (.barbie, .timerFinish):
-            return SoundSpec(totalDuration: 0.86, masterGain: 0.33, notes: [
-                // Sparkling Dreamhouse harp/celesta fanfare (F major 7 sparkle)
-                Note(start: 0.00, duration: 0.34, freq: 698.46, amplitude: 0.38, attack: 0.004, decay: 8.5, waveform: .bell),  // F5
-                Note(start: 0.07, duration: 0.36, freq: 880.00, amplitude: 0.40, attack: 0.004, decay: 8.0, waveform: .bell),  // A5
-                Note(start: 0.14, duration: 0.38, freq: 1046.50, amplitude: 0.42, attack: 0.004, decay: 7.5, waveform: .bell), // C6
-                Note(start: 0.21, duration: 0.44, freq: 1318.51, amplitude: 0.42, attack: 0.004, decay: 6.5, waveform: .bell), // E6
-                Note(start: 0.29, duration: 0.54, freq: 1396.91, amplitude: 0.48, attack: 0.005, decay: 4.8, waveform: .bell, detuneCents: 4) // F6
-            ])
-
         default:
             return SoundSpec(totalDuration: 0.1, masterGain: 0.0, notes: [])
         }

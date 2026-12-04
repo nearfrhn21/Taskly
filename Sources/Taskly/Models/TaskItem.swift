@@ -41,10 +41,9 @@ public struct AppTheme: RawRepresentable, Hashable, Identifiable, Codable {
     public static let dark = AppTheme(rawValue: "dark")
     public static let light = AppTheme(rawValue: "light")
     public static let spiderVerse = AppTheme(rawValue: "spider_verse")
-    public static let barbie = AppTheme(rawValue: "barbie")
 
     public static var allCases: [AppTheme] {
-        [.dark, .light, .spiderVerse, .barbie] + ThemePluginRegistry.shared.registeredThemes
+        [.dark, .light, .spiderVerse] + ThemePluginRegistry.shared.registeredThemes
     }
 
     public var id: String { rawValue }
@@ -54,7 +53,6 @@ public struct AppTheme: RawRepresentable, Hashable, Identifiable, Codable {
         case .dark: return "Dark"
         case .light: return "Light"
         case .spiderVerse: return "Spider-Verse"
-        case .barbie: return "Barbie"
         default:
             return ThemePluginRegistry.shared.descriptor(for: self)?.displayName ?? rawValue
         }
@@ -70,8 +68,6 @@ public struct AppTheme: RawRepresentable, Hashable, Identifiable, Codable {
             self = .light
         case "spider_verse", "spiderverse":
             self = .spiderVerse
-        case "barbie":
-            self = .barbie
         default:
             if let resolved = ThemePluginRegistry.shared.resolve(rawValue: raw) {
                 self = resolved
