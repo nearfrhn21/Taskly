@@ -31,14 +31,21 @@ public enum NotchTab: Int, CaseIterable, Identifiable, Codable {
     }
 }
 
-public enum AppTheme: String, CaseIterable, Identifiable, Codable {
-    case dark = "dark"
-    case light = "light"
-    case batman = "batman"
-    case jujutsuKaisen = "jujutsu_kaisen"
-    case spiderVerse = "spider_verse"
-    case barbie = "barbie"
-    case tulip = "tulip"
+public struct AppTheme: RawRepresentable, Hashable, Identifiable, Codable {
+    public let rawValue: String
+
+    public init(rawValue: String) {
+        self.rawValue = rawValue
+    }
+
+    public static let dark = AppTheme(rawValue: "dark")
+    public static let light = AppTheme(rawValue: "light")
+    public static let spiderVerse = AppTheme(rawValue: "spider_verse")
+    public static let barbie = AppTheme(rawValue: "barbie")
+
+    public static var allCases: [AppTheme] {
+        [.dark, .light, .spiderVerse, .barbie] + ThemePluginRegistry.shared.registeredThemes
+    }
 
     public var id: String { rawValue }
 
@@ -46,11 +53,10 @@ public enum AppTheme: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .dark: return "Dark"
         case .light: return "Light"
-        case .batman: return "Batman"
-        case .jujutsuKaisen: return "Jujutsu Kaisen"
         case .spiderVerse: return "Spider-Verse"
         case .barbie: return "Barbie"
-        case .tulip: return "Tulip"
+        default:
+            return ThemePluginRegistry.shared.descriptor(for: self)?.displayName ?? rawValue
         }
     }
 
@@ -62,19 +68,22 @@ public enum AppTheme: String, CaseIterable, Identifiable, Codable {
             self = .dark
         case "light":
             self = .light
-        case "batman", "gotham":
-            self = .batman
-        case "jujutsu_kaisen", "jjk":
-            self = .jujutsuKaisen
         case "spider_verse", "spiderverse":
             self = .spiderVerse
         case "barbie":
             self = .barbie
-        case "tulip", "tulip_flower":
-            self = .tulip
         default:
-            self = .dark
+            if let resolved = ThemePluginRegistry.shared.resolve(rawValue: raw) {
+                self = resolved
+            } else {
+                self = .dark
+            }
         }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
     }
 }
 

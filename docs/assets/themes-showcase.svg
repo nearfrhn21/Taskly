@@ -1,19 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 436" width="1200" height="436" role="img" aria-label="Taskly 7 Themes and Soundscapes: Dark, Light, Batman, Jujutsu Kaisen, Spider-Verse, Barbie, and Tulip">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 244" width="1200" height="244" role="img" aria-label="Taskly 4 Themes and Soundscapes: Dark, Light, Spider-Verse, and Barbie">
   <defs>
     <linearGradient id="galleryBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#0B0C11"/>
       <stop offset="100%" stop-color="#11121A"/>
-    </linearGradient>
-
-    <linearGradient id="batBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#090A0E"/>
-      <stop offset="100%" stop-color="#171A24"/>
-    </linearGradient>
-
-    <linearGradient id="jjkBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#07050F"/>
-      <stop offset="60%" stop-color="#1A0E33"/>
-      <stop offset="100%" stop-color="#090817"/>
     </linearGradient>
 
     <linearGradient id="spiderBg" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -27,149 +16,75 @@
       <stop offset="100%" stop-color="#FFDCEB"/>
     </linearGradient>
 
-    <linearGradient id="tulipBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FCF9F3"/>
-      <stop offset="100%" stop-color="#F7EAE3"/>
-    </linearGradient>
-
     <clipPath id="galleryClip">
-      <rect x="0" y="0" width="1200" height="436" rx="22"/>
+      <rect x="0" y="0" width="1200" height="244" rx="22"/>
     </clipPath>
   </defs>
 
   <g clip-path="url(#galleryClip)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif">
-    <rect width="1200" height="436" fill="url(#galleryBg)"/>
-
-    <!-- ================= ROW 1: 4 THEMES ================= -->
+    <rect width="1200" height="244" fill="url(#galleryBg)"/>
 
     <!-- 1. DARK -->
     <g transform="translate(24, 24)">
-      <rect width="272" height="184" rx="16" fill="#0B0B0D" stroke="#FFFFFF" stroke-opacity="0.12"/>
-      <!-- Mini notch card preview -->
-      <rect x="18" y="18" width="236" height="92" rx="12" fill="#141417" stroke="#FFFFFF" stroke-opacity="0.08"/>
-      <rect x="32" y="36" width="12" height="12" rx="3.5" fill="#FF6B35"/>
-      <rect x="52" y="38.5" width="126" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.85"/>
-      <rect x="32" y="60" width="12" height="12" rx="3.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.3"/>
-      <rect x="52" y="62.5" width="96" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.45"/>
-      <rect x="32" y="84" width="184" height="14" rx="7" fill="#2A2A2A"/>
-      <rect x="36" y="87" width="36" height="8" rx="4" fill="#FF6B35"/>
-      <!-- Label -->
-      <text x="18" y="142" font-size="15" font-weight="600" fill="#FFFFFF">Dark</text>
-      <text x="18" y="162" font-size="11.5" fill="#FFFFFF" fill-opacity="0.55">Classic macOS chimes</text>
+      <rect width="272" height="196" rx="16" fill="#0B0B0D" stroke="#FFFFFF" stroke-opacity="0.12"/>
+      <rect x="18" y="18" width="236" height="98" rx="12" fill="#141417" stroke="#FFFFFF" stroke-opacity="0.08"/>
+      <rect x="32" y="38" width="12" height="12" rx="3.5" fill="#FF6B35"/>
+      <rect x="52" y="40.5" width="126" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.85"/>
+      <rect x="32" y="62" width="12" height="12" rx="3.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.3"/>
+      <rect x="52" y="64.5" width="96" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.45"/>
+      <rect x="32" y="88" width="184" height="14" rx="7" fill="#2A2A2A"/>
+      <rect x="36" y="91" width="36" height="8" rx="4" fill="#FF6B35"/>
+      <text x="18" y="150" font-size="15.5" font-weight="600" fill="#FFFFFF">Dark</text>
+      <text x="18" y="171" font-size="11.5" fill="#FFFFFF" fill-opacity="0.55">Classic macOS chimes</text>
     </g>
 
     <!-- 2. LIGHT -->
     <g transform="translate(316, 24)">
-      <rect width="272" height="184" rx="16" fill="#F5F5F7" stroke="#000000" stroke-opacity="0.08"/>
-      <rect x="18" y="18" width="236" height="92" rx="12" fill="#FFFFFF" stroke="#000000" stroke-opacity="0.07"/>
-      <rect x="32" y="36" width="12" height="12" rx="3.5" fill="#FF6B35"/>
-      <rect x="52" y="38.5" width="126" height="7" rx="3.5" fill="#1C1C1E" fill-opacity="0.82"/>
-      <rect x="32" y="60" width="12" height="12" rx="3.5" fill="none" stroke="#1C1C1E" stroke-opacity="0.38" stroke-width="1.3"/>
-      <rect x="52" y="62.5" width="96" height="7" rx="3.5" fill="#1C1C1E" fill-opacity="0.35"/>
-      <rect x="32" y="84" width="184" height="14" rx="7" fill="#EAEAEF"/>
-      <rect x="36" y="87" width="36" height="8" rx="4" fill="#FF6B35"/>
-      <text x="18" y="142" font-size="15" font-weight="600" fill="#1A1A1E">Light</text>
-      <text x="18" y="162" font-size="11.5" fill="#1A1A1E" fill-opacity="0.55">Ceramic marimba &amp; sunlit bell</text>
+      <rect width="272" height="196" rx="16" fill="#F5F5F7" stroke="#000000" stroke-opacity="0.08"/>
+      <rect x="18" y="18" width="236" height="98" rx="12" fill="#FFFFFF" stroke="#000000" stroke-opacity="0.07"/>
+      <rect x="32" y="38" width="12" height="12" rx="3.5" fill="#FF6B35"/>
+      <rect x="52" y="40.5" width="126" height="7" rx="3.5" fill="#1C1C1E" fill-opacity="0.82"/>
+      <rect x="32" y="62" width="12" height="12" rx="3.5" fill="none" stroke="#1C1C1E" stroke-opacity="0.38" stroke-width="1.3"/>
+      <rect x="52" y="64.5" width="96" height="7" rx="3.5" fill="#1C1C1E" fill-opacity="0.35"/>
+      <rect x="32" y="88" width="184" height="14" rx="7" fill="#EAEAEF"/>
+      <rect x="36" y="91" width="36" height="8" rx="4" fill="#FF6B35"/>
+      <text x="18" y="150" font-size="15.5" font-weight="600" fill="#1A1A1E">Light</text>
+      <text x="18" y="171" font-size="11.5" fill="#1A1A1E" fill-opacity="0.55">Ceramic marimba &amp; sunlit bell</text>
     </g>
 
-    <!-- 3. BATMAN -->
+    <!-- 3. SPIDER-VERSE -->
     <g transform="translate(608, 24)">
-      <rect width="272" height="184" rx="16" fill="url(#batBg)" stroke="#F5C518" stroke-opacity="0.30"/>
-      <!-- Subtle Bat-Signal glow -->
-      <circle cx="222" cy="48" r="46" fill="#F5C518" fill-opacity="0.10"/>
-      <!-- Bat emblem -->
-      <path d="M222 36 L225 41 L230 37 L229 43 Q239 40 246 47 Q239 47 236 51 Q231 47 227 52 L222 57 L217 52 Q213 47 208 51 Q205 47 198 47 Q205 40 215 43 L214 37 L219 41 Z" fill="#F5C518" fill-opacity="0.85"/>
-      <!-- Mini UI -->
-      <rect x="18" y="24" width="156" height="82" rx="10" fill="#12141C" stroke="#F5C518" stroke-opacity="0.18"/>
-      <rect x="30" y="38" width="12" height="12" rx="3.5" fill="#F5C518"/>
-      <rect x="50" y="40.5" width="96" height="7" rx="3.5" fill="#F2F4F8" fill-opacity="0.85"/>
-      <rect x="30" y="60" width="12" height="12" rx="3.5" fill="none" stroke="#848C9E" stroke-width="1.3"/>
-      <rect x="50" y="62.5" width="76" height="7" rx="3.5" fill="#F2F4F8" fill-opacity="0.45"/>
-      <rect x="30" y="82" width="112" height="12" rx="6" fill="#1C1F28"/>
-      <rect x="34" y="85" width="30" height="6" rx="3" fill="#F5C518"/>
-      <text x="18" y="142" font-size="15" font-weight="600" fill="#F5C518">Batman</text>
-      <text x="18" y="162" font-size="11.5" fill="#A5ADC0">Stealth sonar &amp; Gotham brass</text>
-    </g>
-
-    <!-- 4. JUJUTSU KAISEN -->
-    <g transform="translate(900, 24)">
-      <rect width="276" height="184" rx="16" fill="url(#jjkBg)" stroke="#A855F7" stroke-opacity="0.36"/>
-      <!-- Hollow Purple / Unlimited Void rings -->
-      <circle cx="226" cy="58" r="34" fill="#A855F7" fill-opacity="0.16"/>
-      <circle cx="226" cy="58" r="24" fill="none" stroke="#A855F7" stroke-opacity="0.55" stroke-width="1.2"/>
-      <circle cx="226" cy="58" r="14" fill="none" stroke="#22D3EE" stroke-opacity="0.72" stroke-width="1.2"/>
-      <circle cx="226" cy="58" r="4.5" fill="#22D3EE"/>
-      <!-- Mini UI -->
-      <rect x="18" y="24" width="156" height="82" rx="10" fill="#130E24" stroke="#A855F7" stroke-opacity="0.22"/>
-      <rect x="30" y="38" width="12" height="12" rx="3.5" fill="#A855F7"/>
-      <rect x="50" y="40.5" width="96" height="7" rx="3.5" fill="#F5F3FF" fill-opacity="0.88"/>
-      <rect x="30" y="60" width="12" height="12" rx="3.5" fill="none" stroke="#22D3EE" stroke-opacity="0.75" stroke-width="1.3"/>
-      <rect x="50" y="62.5" width="76" height="7" rx="3.5" fill="#F5F3FF" fill-opacity="0.45"/>
-      <rect x="30" y="82" width="112" height="12" rx="6" fill="#1D1533"/>
-      <rect x="34" y="85" width="30" height="6" rx="3" fill="#A855F7"/>
-      <text x="18" y="142" font-size="15" font-weight="600" fill="#F5F3FF">Jujutsu Kaisen</text>
-      <text x="18" y="162" font-size="11.5" fill="#B8AED6">Cursed shimmer &amp; Void resonance</text>
-    </g>
-
-    <!-- ================= ROW 2: 3 CENTERED THEMES ================= -->
-
-    <!-- 5. SPIDER-VERSE -->
-    <g transform="translate(154, 228)">
-      <rect width="284" height="184" rx="16" fill="url(#spiderBg)" stroke="#FF2A4B" stroke-opacity="0.38"/>
-      <!-- Chromatic red/cyan glow -->
-      <circle cx="228" cy="58" r="32" fill="#FF2A4B" fill-opacity="0.16"/>
-      <circle cx="218" cy="64" r="24" fill="#00E5FF" fill-opacity="0.12"/>
+      <rect width="272" height="196" rx="16" fill="url(#spiderBg)" stroke="#FF2A4B" stroke-opacity="0.38"/>
+      <circle cx="220" cy="60" r="32" fill="#FF2A4B" fill-opacity="0.16"/>
+      <circle cx="210" cy="66" r="24" fill="#00E5FF" fill-opacity="0.12"/>
       <!-- Chromatic Spider Eyes -->
-      <path d="M206 54 Q216 48 221 62 Q212 64 206 54 Z" fill="none" stroke="#00E5FF" stroke-width="1.6"/>
-      <path d="M242 54 Q232 48 227 62 Q236 64 242 54 Z" fill="none" stroke="#FF2A4B" stroke-width="1.6"/>
-      <!-- Mini UI -->
-      <rect x="18" y="24" width="164" height="82" rx="10" fill="#13111C" stroke="#FF2A4B" stroke-opacity="0.22"/>
-      <rect x="30" y="38" width="12" height="12" rx="3.5" fill="#FF2A4B"/>
-      <rect x="50" y="40.5" width="102" height="7" rx="3.5" fill="#F8F9FC" fill-opacity="0.88"/>
-      <rect x="30" y="60" width="12" height="12" rx="3.5" fill="none" stroke="#00E5FF" stroke-width="1.3"/>
-      <rect x="50" y="62.5" width="80" height="7" rx="3.5" fill="#F8F9FC" fill-opacity="0.45"/>
-      <rect x="30" y="82" width="118" height="12" rx="6" fill="#251420"/>
-      <rect x="34" y="85" width="32" height="6" rx="3" fill="#FF2A4B"/>
-      <text x="18" y="142" font-size="15" font-weight="600" fill="#F8F9FC">Spider-Verse</text>
-      <text x="18" y="162" font-size="11.5" fill="#BCB6C8">Web-zip glitch &amp; synthwave pop</text>
+      <path d="M198 56 Q208 50 213 64 Q204 66 198 56 Z" fill="none" stroke="#00E5FF" stroke-width="1.6"/>
+      <path d="M234 56 Q224 50 219 64 Q228 66 234 56 Z" fill="none" stroke="#FF2A4B" stroke-width="1.6"/>
+      <rect x="18" y="24" width="156" height="88" rx="10" fill="#13111C" stroke="#FF2A4B" stroke-opacity="0.22"/>
+      <rect x="30" y="40" width="12" height="12" rx="3.5" fill="#FF2A4B"/>
+      <rect x="50" y="42.5" width="96" height="7" rx="3.5" fill="#F8F9FC" fill-opacity="0.88"/>
+      <rect x="30" y="62" width="12" height="12" rx="3.5" fill="none" stroke="#00E5FF" stroke-width="1.3"/>
+      <rect x="50" y="64.5" width="76" height="7" rx="3.5" fill="#F8F9FC" fill-opacity="0.45"/>
+      <rect x="30" y="86" width="112" height="12" rx="6" fill="#251420"/>
+      <rect x="34" y="89" width="30" height="6" rx="3" fill="#FF2A4B"/>
+      <text x="18" y="150" font-size="15.5" font-weight="600" fill="#F8F9FC">Spider-Verse</text>
+      <text x="18" y="171" font-size="11.5" fill="#BCB6C8">Web-zip glitch &amp; synthwave pop</text>
     </g>
 
-    <!-- 6. BARBIE -->
-    <g transform="translate(458, 228)">
-      <rect width="284" height="184" rx="16" fill="url(#barbieBg)" stroke="#E0218A" stroke-opacity="0.30"/>
-      <!-- Sparkles + Bow motif -->
-      <path d="M226 42 L229 50 L237 53 L229 56 L226 64 L223 56 L215 53 L223 50 Z" fill="#E0218A" fill-opacity="0.72"/>
-      <path d="M248 64 L250 69 L255 71 L250 73 L248 78 L246 73 L241 71 L246 69 Z" fill="#FF77BD" fill-opacity="0.80"/>
-      <!-- Mini UI -->
-      <rect x="18" y="24" width="164" height="82" rx="10" fill="#FFFFFF" fill-opacity="0.78" stroke="#E0218A" stroke-opacity="0.18"/>
-      <rect x="30" y="38" width="12" height="12" rx="3.5" fill="#E0218A"/>
-      <rect x="50" y="40.5" width="102" height="7" rx="3.5" fill="#3A0E28" fill-opacity="0.80"/>
-      <rect x="30" y="60" width="12" height="12" rx="3.5" fill="none" stroke="#E0218A" stroke-opacity="0.55" stroke-width="1.3"/>
-      <rect x="50" y="62.5" width="80" height="7" rx="3.5" fill="#7A365B" fill-opacity="0.45"/>
-      <rect x="30" y="82" width="118" height="12" rx="6" fill="#FFD6EB"/>
-      <rect x="34" y="85" width="32" height="6" rx="3" fill="#E0218A"/>
-      <text x="18" y="142" font-size="15" font-weight="600" fill="#3A0E28">Barbie</text>
-      <text x="18" y="162" font-size="11.5" fill="#7A365B">Dreamhouse celesta &amp; sparkle</text>
-    </g>
-
-    <!-- 7. TULIP -->
-    <g transform="translate(762, 228)">
-      <rect width="284" height="184" rx="16" fill="url(#tulipBg)" stroke="#E0485C" stroke-opacity="0.28"/>
-      <!-- Tulip blossom & sage stem motif -->
-      <path d="M228 66 L228 92" stroke="#4B825B" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M228 84 Q216 78 214 68 Q224 72 228 84 Z" fill="#4B825B" fill-opacity="0.72"/>
-      <path d="M228 86 Q240 80 242 70 Q232 74 228 86 Z" fill="#4B825B" fill-opacity="0.62"/>
-      <path d="M217 44 Q215 62 228 66 Q241 62 239 44 L233 50 L228 40 L223 50 Z" fill="#E0485C" fill-opacity="0.86"/>
-      <!-- Mini UI -->
-      <rect x="18" y="24" width="164" height="82" rx="10" fill="#FFFFFF" fill-opacity="0.76" stroke="#E3D8CA" stroke-width="1"/>
-      <rect x="30" y="38" width="12" height="12" rx="3.5" fill="#E0485C"/>
-      <rect x="50" y="40.5" width="102" height="7" rx="3.5" fill="#25231F" fill-opacity="0.80"/>
-      <rect x="30" y="60" width="12" height="12" rx="3.5" fill="none" stroke="#4B825B" stroke-opacity="0.72" stroke-width="1.3"/>
-      <rect x="50" y="62.5" width="80" height="7" rx="3.5" fill="#666156" fill-opacity="0.48"/>
-      <rect x="30" y="82" width="118" height="12" rx="6" fill="#F7E3E6"/>
-      <rect x="34" y="85" width="32" height="6" rx="3" fill="#E0485C"/>
-      <text x="18" y="142" font-size="15" font-weight="600" fill="#25231F">Tulip</text>
-      <text x="18" y="162" font-size="11.5" fill="#666156">Spring kalimba &amp; garden dewdrop</text>
+    <!-- 4. BARBIE -->
+    <g transform="translate(900, 24)">
+      <rect width="276" height="196" rx="16" fill="url(#barbieBg)" stroke="#E0218A" stroke-opacity="0.30"/>
+      <path d="M222 44 L225 52 L233 55 L225 58 L222 66 L219 58 L211 55 L219 52 Z" fill="#E0218A" fill-opacity="0.72"/>
+      <path d="M244 66 L246 71 L251 73 L246 75 L244 80 L242 75 L237 73 L242 71 Z" fill="#FF77BD" fill-opacity="0.80"/>
+      <rect x="18" y="24" width="156" height="88" rx="10" fill="#FFFFFF" fill-opacity="0.78" stroke="#E0218A" stroke-opacity="0.18"/>
+      <rect x="30" y="40" width="12" height="12" rx="3.5" fill="#E0218A"/>
+      <rect x="50" y="42.5" width="96" height="7" rx="3.5" fill="#3A0E28" fill-opacity="0.80"/>
+      <rect x="30" y="62" width="12" height="12" rx="3.5" fill="none" stroke="#E0218A" stroke-opacity="0.55" stroke-width="1.3"/>
+      <rect x="50" y="64.5" width="76" height="7" rx="3.5" fill="#7A365B" fill-opacity="0.45"/>
+      <rect x="30" y="86" width="112" height="12" rx="6" fill="#FFD6EB"/>
+      <rect x="34" y="89" width="30" height="6" rx="3" fill="#E0218A"/>
+      <text x="18" y="150" font-size="15.5" font-weight="600" fill="#3A0E28">Barbie</text>
+      <text x="18" y="171" font-size="11.5" fill="#7A365B">Dreamhouse celesta &amp; sparkle</text>
     </g>
   </g>
 </svg>

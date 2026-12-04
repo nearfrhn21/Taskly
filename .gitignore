@@ -2,6 +2,7 @@
 .swiftpm/
 Taskly.app/
 NotchTask.app/
+Sources/Taskly/LocalThemes/
 .DS_Store
 *.xcuserdata
 *.xcworkspace

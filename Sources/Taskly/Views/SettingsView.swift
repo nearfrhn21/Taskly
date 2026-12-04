@@ -32,14 +32,6 @@ public struct SettingsView: View {
             HStack {
                 HStack(spacing: 8) {
                     switch palette.theme {
-                    case .batman:
-                        BatEmblemShape()
-                            .fill(palette.accent)
-                            .frame(width: 24, height: 11)
-                    case .jujutsuKaisen:
-                        JJKCrestShape()
-                            .stroke(palette.accent, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-                            .frame(width: 18, height: 18)
                     case .spiderVerse:
                         ZStack {
                             SpiderEmblemShape()
@@ -53,10 +45,6 @@ public struct SettingsView: View {
                         BarbieBowEmblemShape()
                             .fill(palette.accent)
                             .frame(width: 20, height: 15)
-                    case .tulip:
-                        TulipEmblemShape()
-                            .fill(palette.accent)
-                            .frame(width: 17, height: 19)
                     case .dark, .light:
                         TasklyIcon(
                             "Navigation/settings",
@@ -65,6 +53,18 @@ public struct SettingsView: View {
                             isTemplate: true
                         )
                         .foregroundColor(palette.accent)
+                    default:
+                        if let registered = ThemePluginRegistry.shared.descriptor(for: palette.theme) {
+                            registered.makeSettingsHeaderIcon(palette)
+                        } else {
+                            TasklyIcon(
+                                "Navigation/settings",
+                                fallback: "hexagon",
+                                size: 18,
+                                isTemplate: true
+                            )
+                            .foregroundColor(palette.accent)
+                        }
                     }
 
                     Text("Settings")
@@ -415,50 +415,51 @@ public struct SettingsView: View {
                                 .fill(palette.isLight ? Color.black.opacity(0.04) : Color.white.opacity(0.06))
                         )
                     }
+
+                    // Quit Taskly (lives at the end of the scroll content, away from the window edge)
+                    Button(action: {
+                        NSApplication.shared.terminate(nil)
+                    }) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "rectangle.portrait.and.arrow.right")
+                                .font(.system(size: 14, weight: .regular))
+                                .foregroundColor(NotchTheme.weekendRed)
+                                .frame(width: 20, height: 20)
+
+                            Text("Quit Taskly")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(NotchTheme.weekendRed)
+
+                            Spacer()
+
+                            Text("⌘Q")
+                                .font(.system(size: 11, weight: .regular))
+                                .foregroundColor(palette.textTertiary)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(
+                                    isHoveringQuit
+                                        ? NotchTheme.weekendRed.opacity(0.10)
+                                        : (palette.isLight ? Color.black.opacity(0.04) : Color.white.opacity(0.06))
+                                )
+                        )
+                        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .onHover { hovering in
+                        withAnimation(.easeInOut(duration: 0.12)) {
+                            isHoveringQuit = hovering
+                        }
+                    }
+                    .padding(.top, 2)
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 14)
             }
             .contentShape(Rectangle())
-
-            Rectangle()
-                .fill(palette.divider)
-                .frame(height: 1)
-
-            // Bottom Footer: Quit Taskly
-            Button(action: {
-                NSApplication.shared.terminate(nil)
-            }) {
-                HStack(spacing: 8) {
-                    Image(systemName: "rectangle.portrait.and.arrow.right")
-                        .font(.system(size: 13, weight: .regular))
-                        .foregroundColor(NotchTheme.weekendRed)
-
-                    Text("Quit Taskly")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(NotchTheme.weekendRed)
-
-                    Spacer()
-
-                    Text("⌘Q")
-                        .font(.system(size: 11, weight: .regular))
-                        .foregroundColor(palette.textTertiary)
-                }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 11)
-                .background(
-                    isHoveringQuit
-                        ? NotchTheme.weekendRed.opacity(0.10)
-                        : Color.clear
-                )
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .onHover { hovering in
-                withAnimation(.easeInOut(duration: 0.12)) {
-                    isHoveringQuit = hovering
-                }
-            }
             }
 
             // Floating Theme Dropdown Overlay (always above ScrollView & sections, tap-outside dismiss)
@@ -518,10 +519,9 @@ public struct SettingsView: View {
                 .background(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(
-                            palette.theme == .barbie
-                                ? Color(red: 1.00, green: 0.96, blue: 0.98)
-                                : (palette.theme == .tulip
-                                    ? Color(red: 0.992, green: 0.980, blue: 0.957)
+                            ThemePluginRegistry.shared.descriptor(for: palette.theme)?.dropdownBackground
+                                ?? (palette.theme == .barbie
+                                    ? Color(red: 1.00, green: 0.96, blue: 0.98)
                                     : (palette.isLight ? Color(red: 0.98, green: 0.98, blue: 0.99) : Color(red: 0.11, green: 0.11, blue: 0.12)))
                         )
                 )
@@ -542,18 +542,16 @@ public struct SettingsView: View {
                 palette.panelBackground
 
                 switch palette.theme {
-                case .batman:
-                    BatmanSettingsBackdrop()
-                case .jujutsuKaisen:
-                    JJKSettingsBackdrop()
                 case .spiderVerse:
                     SpiderVerseSettingsBackdrop()
                 case .barbie:
                     BarbieSettingsBackdrop()
-                case .tulip:
-                    TulipSettingsBackdrop()
                 case .dark, .light:
                     EmptyView()
+                default:
+                    if let registered = ThemePluginRegistry.shared.descriptor(for: palette.theme) {
+                        registered.makeSettingsBackdrop()
+                    }
                 }
             }
         )
@@ -595,14 +593,6 @@ public struct SettingsView: View {
             Image(systemName: "sun.max")
                 .font(.system(size: 12, weight: .regular))
                 .foregroundColor(color)
-        case .batman:
-            BatEmblemShape()
-                .fill(color)
-                .frame(width: 18, height: 8.5)
-        case .jujutsuKaisen:
-            JJKCrestShape()
-                .stroke(color, style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
-                .frame(width: 13, height: 13)
         case .spiderVerse:
             SpiderEmblemShape()
                 .fill(color)
@@ -611,10 +601,14 @@ public struct SettingsView: View {
             BarbieBowEmblemShape()
                 .fill(color)
                 .frame(width: 15, height: 11)
-        case .tulip:
-            TulipEmblemShape()
-                .fill(color)
-                .frame(width: 13, height: 14)
+        default:
+            if let registered = ThemePluginRegistry.shared.descriptor(for: theme) {
+                registered.makeDropdownIcon(color)
+            } else {
+                Image(systemName: "circle.fill")
+                    .font(.system(size: 8))
+                    .foregroundColor(color)
+            }
         }
     }
 
@@ -749,7 +743,7 @@ public struct SettingsView: View {
                 .frame(width: 34, height: 18)
 
             Circle()
-                .fill(isOn.wrappedValue && palette.isBatman ? palette.accentForeground : Color.white)
+                .fill(isOn.wrappedValue && palette.usesDarkToggleThumb ? palette.accentForeground : Color.white)
                 .frame(width: 14, height: 14)
                 .padding(2)
                 .shadow(color: Color.black.opacity(0.2), radius: 1, x: 0, y: 1)

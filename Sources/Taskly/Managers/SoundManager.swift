@@ -4,10 +4,22 @@ import Foundation
 public final class SoundManager: NSObject, NSSoundDelegate {
     public static let shared = SoundManager()
 
-    private enum SoundCue: Hashable {
+    public enum SoundCue: Hashable {
         case taskComplete
         case notesCopy
         case timerFinish
+    }
+
+    public struct SoundSpec {
+        public let totalDuration: Double
+        public let masterGain: Double
+        public let notes: [Note]
+
+        public init(totalDuration: Double, masterGain: Double, notes: [Note]) {
+            self.totalDuration = totalDuration
+            self.masterGain = masterGain
+            self.notes = notes
+        }
     }
 
     private struct CacheKey: Hashable {
@@ -82,7 +94,7 @@ public final class SoundManager: NSObject, NSSoundDelegate {
     }
 
     // MARK: - Theme Sound Profiles
-    private enum Waveform {
+    public enum Waveform {
         case sine
         case triangle
         case warmBrass   // band-limited soft sawtooth harmonics
@@ -91,18 +103,18 @@ public final class SoundManager: NSObject, NSSoundDelegate {
         case retroSynth  // punchy softened square/triangle hybrid
     }
 
-    private struct Note {
-        let start: Double
-        let duration: Double
-        let freqStart: Double
-        let freqEnd: Double
-        let amplitude: Double
-        let attack: Double
-        let decay: Double
-        let waveform: Waveform
-        let detuneCents: Double
+    public struct Note {
+        public let start: Double
+        public let duration: Double
+        public let freqStart: Double
+        public let freqEnd: Double
+        public let amplitude: Double
+        public let attack: Double
+        public let decay: Double
+        public let waveform: Waveform
+        public let detuneCents: Double
 
-        init(
+        public init(
             start: Double,
             duration: Double,
             freq: Double,
@@ -125,90 +137,46 @@ public final class SoundManager: NSObject, NSSoundDelegate {
         }
     }
 
-    private func notes(for theme: AppTheme, cue: SoundCue) -> (totalDuration: Double, masterGain: Double, notes: [Note]) {
+    private func notes(for theme: AppTheme, cue: SoundCue) -> SoundSpec {
+        if let customSpec = ThemePluginRegistry.shared.descriptor(for: theme)?.soundSpec(cue) {
+            return customSpec
+        }
+
         switch (theme, cue) {
 
         // MARK: Light — Airy ceramic marimba & sunlit bell
         case (.light, .taskComplete):
-            return (0.20, 0.34, [
+            return SoundSpec(totalDuration: 0.20, masterGain: 0.34, notes: [
                 Note(start: 0.000, duration: 0.11, freq: 783.99, amplitude: 0.48, attack: 0.004, decay: 18.0, waveform: .kalimba), // G5
                 Note(start: 0.042, duration: 0.15, freq: 1046.50, amplitude: 0.52, attack: 0.004, decay: 14.0, waveform: .kalimba) // C6
             ])
         case (.light, .notesCopy):
-            return (0.12, 0.28, [
+            return SoundSpec(totalDuration: 0.12, masterGain: 0.28, notes: [
                 Note(start: 0.000, duration: 0.11, freq: 1318.51, freqEnd: 1396.91, amplitude: 0.55, attack: 0.003, decay: 26.0, waveform: .bell) // E6
             ])
         case (.light, .timerFinish):
-            return (0.85, 0.34, [
+            return SoundSpec(totalDuration: 0.85, masterGain: 0.34, notes: [
                 Note(start: 0.00, duration: 0.35, freq: 523.25, amplitude: 0.42, attack: 0.006, decay: 7.5, waveform: .bell),   // C5
                 Note(start: 0.09, duration: 0.38, freq: 659.25, amplitude: 0.44, attack: 0.006, decay: 7.0, waveform: .bell),   // E5
                 Note(start: 0.18, duration: 0.42, freq: 783.99, amplitude: 0.46, attack: 0.006, decay: 6.5, waveform: .bell),   // G5
                 Note(start: 0.28, duration: 0.55, freq: 1046.50, amplitude: 0.52, attack: 0.008, decay: 4.5, waveform: .bell)   // C6
             ])
 
-        // MARK: Batman — Gotham Nocturne stealth sub, Batcomputer sonar & dark brass
-        case (.batman, .taskComplete):
-            return (0.26, 0.40, [
-                // Tactile armored sub-thud + low D-A fifth
-                Note(start: 0.000, duration: 0.16, freq: 146.83, freqEnd: 110.00, amplitude: 0.65, attack: 0.004, decay: 15.0, waveform: .sine),
-                Note(start: 0.000, duration: 0.09, freq: 293.66, amplitude: 0.34, attack: 0.003, decay: 24.0, waveform: .warmBrass), // D4
-                Note(start: 0.055, duration: 0.18, freq: 220.00, amplitude: 0.44, attack: 0.008, decay: 11.0, waveform: .warmBrass)  // A3
-            ])
-        case (.batman, .notesCopy):
-            return (0.14, 0.30, [
-                // Crisp Batcomputer sonar ping
-                Note(start: 0.000, duration: 0.12, freq: 739.99, amplitude: 0.42, attack: 0.003, decay: 22.0, waveform: .sine),      // F#5
-                Note(start: 0.000, duration: 0.10, freq: 146.83, amplitude: 0.28, attack: 0.004, decay: 20.0, waveform: .triangle)   // D3 undertone
-            ])
-        case (.batman, .timerFinish):
-            return (0.98, 0.38, [
-                // Dark Gotham D-minor brass swell (D2 sub + D3 -> F3 -> A3)
-                Note(start: 0.00, duration: 0.92, freq: 73.42, amplitude: 0.55, attack: 0.06, decay: 2.2, waveform: .sine),           // D2 sub
-                Note(start: 0.00, duration: 0.45, freq: 146.83, amplitude: 0.42, attack: 0.03, decay: 4.0, waveform: .warmBrass, detuneCents: -5),
-                Note(start: 0.16, duration: 0.50, freq: 174.61, amplitude: 0.40, attack: 0.03, decay: 3.8, waveform: .warmBrass, detuneCents: 4),  // F3
-                Note(start: 0.34, duration: 0.62, freq: 220.00, amplitude: 0.48, attack: 0.04, decay: 3.0, waveform: .warmBrass, detuneCents: 0),  // A3
-                Note(start: 0.34, duration: 0.58, freq: 440.00, amplitude: 0.22, attack: 0.04, decay: 4.5, waveform: .bell)                        // A4 glint
-            ])
-
-        // MARK: Jujutsu Kaisen — Cursed energy shimmer & Domain Expansion glass resonance
-        case (.jujutsuKaisen, .taskComplete):
-            return (0.25, 0.34, [
-                // Shimmering cursed-energy pulse with dual detuned voices
-                Note(start: 0.000, duration: 0.14, freq: 493.88, freqEnd: 587.33, amplitude: 0.42, attack: 0.006, decay: 14.0, waveform: .bell, detuneCents: -9),
-                Note(start: 0.000, duration: 0.14, freq: 493.88, freqEnd: 587.33, amplitude: 0.36, attack: 0.006, decay: 14.0, waveform: .sine, detuneCents: 9),
-                Note(start: 0.055, duration: 0.19, freq: 739.99, amplitude: 0.48, attack: 0.005, decay: 11.0, waveform: .bell) // F#5
-            ])
-        case (.jujutsuKaisen, .notesCopy):
-            return (0.16, 0.28, [
-                // Crystalline barrier-seal ping
-                Note(start: 0.000, duration: 0.14, freq: 1244.51, amplitude: 0.45, attack: 0.003, decay: 19.0, waveform: .bell, detuneCents: -6), // D#6
-                Note(start: 0.015, duration: 0.13, freq: 1864.66, amplitude: 0.24, attack: 0.004, decay: 22.0, waveform: .sine, detuneCents: 6)  // A#6
-            ])
-        case (.jujutsuKaisen, .timerFinish):
-            return (1.02, 0.36, [
-                // Domain Expansion: Unlimited Void sub bloom + Hollow Purple glass chord
-                Note(start: 0.00, duration: 0.96, freq: 69.30, freqEnd: 65.41, amplitude: 0.56, attack: 0.08, decay: 2.0, waveform: .sine),       // C#2 void
-                Note(start: 0.08, duration: 0.72, freq: 554.37, amplitude: 0.36, attack: 0.02, decay: 3.4, waveform: .bell, detuneCents: -8),     // C#5
-                Note(start: 0.16, duration: 0.72, freq: 830.61, amplitude: 0.36, attack: 0.02, decay: 3.4, waveform: .bell, detuneCents: 7),      // G#5
-                Note(start: 0.25, duration: 0.70, freq: 1244.51, amplitude: 0.34, attack: 0.02, decay: 3.8, waveform: .bell, detuneCents: -5),    // D#6
-                Note(start: 0.34, duration: 0.64, freq: 1396.91, amplitude: 0.28, attack: 0.02, decay: 4.2, waveform: .bell, detuneCents: 9)      // F6
-            ])
-
         // MARK: Spider-Verse — Comic web-zip, retro glitch blip & energetic synthwave stab
         case (.spiderVerse, .taskComplete):
-            return (0.20, 0.34, [
+            return SoundSpec(totalDuration: 0.20, masterGain: 0.34, notes: [
                 // Snappy upward web-zip glide + punchy synth pop
                 Note(start: 0.000, duration: 0.085, freq: 329.63, freqEnd: 659.25, amplitude: 0.50, attack: 0.003, decay: 18.0, waveform: .retroSynth),
                 Note(start: 0.055, duration: 0.135, freq: 987.77, amplitude: 0.44, attack: 0.003, decay: 17.0, waveform: .retroSynth) // B5
             ])
         case (.spiderVerse, .notesCopy):
-            return (0.14, 0.30, [
+            return SoundSpec(totalDuration: 0.14, masterGain: 0.30, notes: [
                 // Crisp comic-glitch chromatic double-blip
                 Note(start: 0.000, duration: 0.055, freq: 880.00, amplitude: 0.46, attack: 0.002, decay: 30.0, waveform: .retroSynth), // A5
                 Note(start: 0.048, duration: 0.085, freq: 1108.73, amplitude: 0.48, attack: 0.002, decay: 24.0, waveform: .retroSynth) // C#6
             ])
         case (.spiderVerse, .timerFinish):
-            return (0.82, 0.35, [
+            return SoundSpec(totalDuration: 0.82, masterGain: 0.35, notes: [
                 // Punchy sub kick + synthwave arpeggio cascade
                 Note(start: 0.00, duration: 0.16, freq: 130.0, freqEnd: 52.0, amplitude: 0.64, attack: 0.003, decay: 16.0, waveform: .sine),
                 Note(start: 0.02, duration: 0.24, freq: 369.99, amplitude: 0.38, attack: 0.004, decay: 9.0, waveform: .retroSynth), // F#4
@@ -220,19 +188,19 @@ public final class SoundManager: NSObject, NSSoundDelegate {
 
         // MARK: Barbie — Bubbly Dreamhouse celesta & sparkling pink glockenspiel
         case (.barbie, .taskComplete):
-            return (0.22, 0.33, [
+            return SoundSpec(totalDuration: 0.22, masterGain: 0.33, notes: [
                 // Bubbly bright sparkle pop
                 Note(start: 0.000, duration: 0.11, freq: 1046.50, amplitude: 0.44, attack: 0.003, decay: 20.0, waveform: .bell), // C6
                 Note(start: 0.040, duration: 0.12, freq: 1318.51, amplitude: 0.46, attack: 0.003, decay: 18.0, waveform: .bell), // E6
                 Note(start: 0.082, duration: 0.14, freq: 1567.98, amplitude: 0.48, attack: 0.003, decay: 16.0, waveform: .bell)  // G6
             ])
         case (.barbie, .notesCopy):
-            return (0.12, 0.27, [
+            return SoundSpec(totalDuration: 0.12, masterGain: 0.27, notes: [
                 // Tiny glossy sparkle wink
                 Note(start: 0.000, duration: 0.10, freq: 1975.53, freqEnd: 2093.00, amplitude: 0.46, attack: 0.002, decay: 28.0, waveform: .bell) // B6 -> C7
             ])
         case (.barbie, .timerFinish):
-            return (0.86, 0.33, [
+            return SoundSpec(totalDuration: 0.86, masterGain: 0.33, notes: [
                 // Sparkling Dreamhouse harp/celesta fanfare (F major 7 sparkle)
                 Note(start: 0.00, duration: 0.34, freq: 698.46, amplitude: 0.38, attack: 0.004, decay: 8.5, waveform: .bell),  // F5
                 Note(start: 0.07, duration: 0.36, freq: 880.00, amplitude: 0.40, attack: 0.004, decay: 8.0, waveform: .bell),  // A5
@@ -241,30 +209,8 @@ public final class SoundManager: NSObject, NSSoundDelegate {
                 Note(start: 0.29, duration: 0.54, freq: 1396.91, amplitude: 0.48, attack: 0.005, decay: 4.8, waveform: .bell, detuneCents: 4) // F6
             ])
 
-        // MARK: Tulip — Organic spring kalimba, botanical dewdrop & warm harp breeze
-        case (.tulip, .taskComplete):
-            return (0.23, 0.35, [
-                // Warm wooden kalimba fifth pluck (A4 -> D5)
-                Note(start: 0.000, duration: 0.14, freq: 440.00, amplitude: 0.50, attack: 0.005, decay: 15.0, waveform: .kalimba), // A4
-                Note(start: 0.052, duration: 0.17, freq: 587.33, amplitude: 0.52, attack: 0.005, decay: 12.0, waveform: .kalimba)  // D5
-            ])
-        case (.tulip, .notesCopy):
-            return (0.14, 0.30, [
-                // Gentle water-drop bloom (subtle upward pitch bend like a raindrop)
-                Note(start: 0.000, duration: 0.12, freq: 660.00, freqEnd: 880.00, amplitude: 0.52, attack: 0.005, decay: 22.0, waveform: .sine)
-            ])
-        case (.tulip, .timerFinish):
-            return (0.94, 0.35, [
-                // Warm spring garden harp/kalimba major-7th breeze (D5 F#5 A5 C#6 D6)
-                Note(start: 0.00, duration: 0.42, freq: 587.33, amplitude: 0.42, attack: 0.008, decay: 6.2, waveform: .kalimba), // D5
-                Note(start: 0.10, duration: 0.44, freq: 739.99, amplitude: 0.42, attack: 0.008, decay: 6.0, waveform: .kalimba), // F#5
-                Note(start: 0.20, duration: 0.46, freq: 880.00, amplitude: 0.44, attack: 0.008, decay: 5.8, waveform: .kalimba), // A5
-                Note(start: 0.30, duration: 0.50, freq: 1108.73, amplitude: 0.40, attack: 0.008, decay: 5.2, waveform: .kalimba), // C#6
-                Note(start: 0.41, duration: 0.52, freq: 1174.66, amplitude: 0.48, attack: 0.010, decay: 4.2, waveform: .kalimba)  // D6
-            ])
-
-        case (.dark, _):
-            return (0.1, 0.0, [])
+        default:
+            return SoundSpec(totalDuration: 0.1, masterGain: 0.0, notes: [])
         }
     }
 

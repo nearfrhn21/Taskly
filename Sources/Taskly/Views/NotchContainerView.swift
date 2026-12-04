@@ -50,18 +50,16 @@ public struct NotchContainerView: View {
                     palette.panelBackground
 
                     switch palette.theme {
-                    case .batman:
-                        BatmanPanelBackdrop()
-                    case .jujutsuKaisen:
-                        JJKPanelBackdrop()
                     case .spiderVerse:
                         SpiderVersePanelBackdrop()
                     case .barbie:
                         BarbiePanelBackdrop()
-                    case .tulip:
-                        TulipPanelBackdrop()
                     case .dark, .light:
                         EmptyView()
+                    default:
+                        if let registered = ThemePluginRegistry.shared.descriptor(for: palette.theme) {
+                            registered.makePanelBackdrop()
+                        }
                     }
                 }
             )

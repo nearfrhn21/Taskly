@@ -18,16 +18,6 @@ public struct OnboardingView: View {
             // Welcome Headline & Privacy Subtitle (Figma 85:2415: top 5pt inside Content, px 40pt)
             VStack(spacing: 2) {
                 switch palette.theme {
-                case .batman:
-                    BatEmblemShape()
-                        .fill(palette.accent)
-                        .frame(width: 34, height: 15)
-                        .padding(.bottom, 4)
-                case .jujutsuKaisen:
-                    JJKCrestShape()
-                        .stroke(palette.accent, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-                        .frame(width: 22, height: 22)
-                        .padding(.bottom, 4)
                 case .spiderVerse:
                     ZStack {
                         SpiderEmblemShape()
@@ -43,13 +33,12 @@ public struct OnboardingView: View {
                         .fill(palette.accent)
                         .frame(width: 24, height: 18)
                         .padding(.bottom, 4)
-                case .tulip:
-                    TulipEmblemShape()
-                        .fill(palette.accent)
-                        .frame(width: 20, height: 22)
-                        .padding(.bottom, 4)
                 case .dark, .light:
                     EmptyView()
+                default:
+                    if let registered = ThemePluginRegistry.shared.descriptor(for: palette.theme) {
+                        registered.makeOnboardingIcon(palette)
+                    }
                 }
 
                 (

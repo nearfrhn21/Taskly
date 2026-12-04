@@ -10,7 +10,7 @@ A tiny, calm workspace tucked right at the top of your screen — for quick task
 
 <p>
   <a href="#five-spaces-one-calm-home">Spaces</a> &nbsp;·&nbsp;
-  <a href="#seven-themes-seven-soundscapes">Themes &amp; Sounds</a> &nbsp;·&nbsp;
+  <a href="#four-themes-four-soundscapes">Themes &amp; Sounds</a> &nbsp;·&nbsp;
   <a href="#quiet-by-design">Privacy</a> &nbsp;·&nbsp;
   <a href="#get-started">Get Taskly</a>
 </p>
@@ -82,16 +82,16 @@ No cluttered dock icons. No switching desktops. Works effortlessly on **notch Ma
 
 <br/>
 
-<a id="seven-themes-seven-soundscapes"></a>
+<a id="four-themes-four-soundscapes"></a>
 
-## Seven themes. Seven soundscapes.
+## Four themes. Four soundscapes.
 
-Make your notch feel like yours. Every theme in Taskly transforms the colors, custom artwork, **and the sound effects** — from Gotham’s brooding brass to a warm spring kalimba.
+Make your notch feel like yours. Every theme in Taskly transforms the colors, custom artwork, **and the sound effects** — from Spider-Verse’s synthwave pop to Barbie’s sparkling celesta.
 
 <br/>
 
 <p align="center">
-  <img src="docs/assets/themes-showcase.svg" alt="Taskly's seven themes and custom soundscapes" width="100%" />
+  <img src="docs/assets/themes-showcase.svg" alt="Taskly's four themes and custom soundscapes" width="100%" />
 </p>
 
 <br/>
@@ -100,11 +100,8 @@ Make your notch feel like yours. Every theme in Taskly transforms the colors, cu
 | :--- | :--- | :--- |
 | **Dark** | Pure obsidian with warm orange accents | Classic crisp macOS chimes |
 | **Light** | Clean daylight ivory and soft ink | Ceramic marimba &amp; sunlit bell |
-| **Batman** | Gotham nocturne, Bat-Signal gold &amp; skyline silhouette | Stealth sonar &amp; dark cinematic brass |
-| **Jujutsu Kaisen** | Unlimited Void indigo, Hollow Purple &amp; Six Eyes cyan | Shimmering cursed-energy &amp; Domain resonance |
 | **Spider-Verse** | Comic-ink black, Miles crimson, glitch cyan &amp; halftone dots | Punchy web-zip glitch &amp; synthwave pop |
 | **Barbie** | Dreamhouse blush cream, hot pink &amp; playful sparkles | Bubbly celesta &amp; sparkling glockenspiel |
-| **Tulip** | Sunlit cream paper, coral petals &amp; sage green stems | Organic wooden kalimba &amp; garden dewdrop |
 
 <br/>
 
