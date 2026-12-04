@@ -93,6 +93,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             menu.addItem(switchItem)
 
             menu.addItem(NSMenuItem(title: "Settings...", action: #selector(openSettingsFromMenu), keyEquivalent: ","))
+            menu.addItem(NSMenuItem(title: "Show Welcome Screen", action: #selector(showOnboardingFromMenu), keyEquivalent: ""))
             menu.addItem(NSMenuItem.separator())
             menu.addItem(NSMenuItem(title: "Quit Taskly", action: #selector(quitApp), keyEquivalent: "q"))
 
@@ -118,6 +119,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openSettingsFromMenu() {
         SettingsWindowController.shared.open()
+    }
+
+    @objc private func showOnboardingFromMenu() {
+        AppState.shared.hasCompletedOnboarding = false
+        NotchPanelController.shared.show()
     }
 
     @objc private func quitApp() {

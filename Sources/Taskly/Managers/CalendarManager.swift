@@ -55,6 +55,7 @@ public final class CalendarManager: ObservableObject {
     public static let shared = CalendarManager()
 
     private let eventStore = EKEventStore()
+    @Published public var isSyncEnabled: Bool = true
     @Published public var hasPermission: Bool = false
     @Published public var permissionDenied: Bool = false
     @Published public var selectedDate: Date = Calendar.current.startOfDay(for: Date())
@@ -113,6 +114,7 @@ public final class CalendarManager: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
 
     private init() {
+        self.isSyncEnabled = StorageManager.shared.loadSettings().calendarSyncEnabled
         generateDateStrip()
         checkPermission()
         setupNotificationObserver()
@@ -129,6 +131,13 @@ public final class CalendarManager: ObservableObject {
 
     public func checkPermission() {
         let status = EKEventStore.authorizationStatus(for: .event)
+        if !isSyncEnabled {
+            hasPermission = false
+            permissionDenied = (status == .denied || status == .restricted)
+            clearLoadedEvents()
+            return
+        }
+
         switch status {
         case .authorized, .fullAccess:
             hasPermission = true
@@ -137,17 +146,34 @@ public final class CalendarManager: ObservableObject {
         case .denied, .restricted:
             hasPermission = false
             permissionDenied = true
-            loadMockEventsIfNoPermission()
+            clearLoadedEvents()
         case .notDetermined, .writeOnly:
             hasPermission = false
             permissionDenied = false
-            loadMockEventsIfNoPermission()
+            clearLoadedEvents()
         @unknown default:
-            loadMockEventsIfNoPermission()
+            clearLoadedEvents()
         }
     }
 
     public func requestPermission() {
+        isSyncEnabled = true
+        StorageManager.shared.updateSetting { $0.calendarSyncEnabled = true }
+
+        let currentStatus = EKEventStore.authorizationStatus(for: .event)
+        let alreadyAuthorized: Bool
+        if #available(macOS 14.0, *) {
+            alreadyAuthorized = (currentStatus == .authorized || currentStatus == .fullAccess)
+        } else {
+            alreadyAuthorized = (currentStatus == .authorized)
+        }
+        if alreadyAuthorized {
+            hasPermission = true
+            permissionDenied = false
+            refreshEvents()
+            return
+        }
+
         if #available(macOS 14.0, *) {
             eventStore.requestFullAccessToEvents { [weak self] granted, _ in
                 DispatchQueue.main.async {
@@ -171,6 +197,21 @@ public final class CalendarManager: ObservableObject {
         }
     }
 
+    public func unsyncCalendar() {
+        isSyncEnabled = false
+        hasPermission = false
+        StorageManager.shared.updateSetting { $0.calendarSyncEnabled = false }
+        clearLoadedEvents()
+    }
+
+    private func clearLoadedEvents() {
+        self.eventsForSelectedDate = []
+        for i in 0..<weekDays.count {
+            weekDays[i].hasEvents = false
+            weekDays[i].eventCount = 0
+        }
+    }
+
     public func openCalendarSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") {
             NSWorkspace.shared.open(url)
@@ -190,17 +231,29 @@ public final class CalendarManager: ObservableObject {
         refreshEvents()
     }
 
-    /// Generates dates from 3 months prior to today up to 6 months ahead
+    public func startOfWeek(for date: Date) -> Date {
+        var mondayCal = Calendar.current
+        mondayCal.firstWeekday = 2 // Monday (matches Figma Mon..Sun week strip: 30, 1, 2, 3, 4, 5, 6)
+        let start = mondayCal.startOfDay(for: date)
+        let weekday = mondayCal.component(.weekday, from: start)
+        let daysFromMonday = (weekday + 5) % 7
+        return mondayCal.date(byAdding: .day, value: -daysFromMonday, to: start) ?? start
+    }
+
+    /// Generates dates from Monday ~3 months prior to today up to Sunday ~6 months ahead
     public func generateDateStrip() {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         guard let threeMonthsEarlier = calendar.date(byAdding: .month, value: -3, to: today),
               let sixMonthsLater = calendar.date(byAdding: .month, value: 6, to: today) else { return }
 
-        var days: [DayItem] = []
-        var cursor = threeMonthsEarlier
+        let alignedStart = startOfWeek(for: threeMonthsEarlier)
+        let alignedEnd = calendar.date(byAdding: .day, value: 6, to: startOfWeek(for: sixMonthsLater)) ?? sixMonthsLater
 
-        while cursor <= sixMonthsLater {
+        var days: [DayItem] = []
+        var cursor = alignedStart
+
+        while cursor <= alignedEnd {
             let dayNumber = calendar.component(.day, from: cursor)
             let weekday = calendar.component(.weekday, from: cursor)
             let isWeekend = (weekday == 1 || weekday == 7)
@@ -223,8 +276,8 @@ public final class CalendarManager: ObservableObject {
     }
 
     public func refreshEvents() {
-        guard hasPermission else {
-            loadMockEventsIfNoPermission()
+        guard isSyncEnabled, hasPermission else {
+            clearLoadedEvents()
             return
         }
 

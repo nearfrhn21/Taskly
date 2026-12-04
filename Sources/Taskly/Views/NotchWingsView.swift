@@ -15,6 +15,11 @@ public struct RightNotchIndicatorsView: View {
     public init() {}
 
     public var body: some View {
+        let palette = ThemePalette.palette(for: appState.theme)
+        let wingAccent = palette.accent
+        let wingBorder = palette.isSignatureTheme ? palette.accent.opacity(0.30) : Color.white.opacity(0.14)
+        let wingFill = palette.isSignatureTheme ? palette.pillBackground : Color.black
+
         HStack(spacing: 5) {
             // Center on non-notch monitors; keep right-of-notch alignment on MacBooks with a notch
             if !appState.activeScreenHasNotch {
@@ -24,26 +29,30 @@ public struct RightNotchIndicatorsView: View {
             // Task List Indicator
             if activeTasksCount > 0 {
                 HStack(spacing: 5) {
-                    Image(systemName: "checklist")
-                        .font(.system(size: 11, weight: .regular))
-                        .foregroundColor(NotchTheme.orange)
+                    TasklyIcon(
+                        "Navigation/task-active",
+                        fallback: "checkmark.circle",
+                        size: 14,
+                        isTemplate: true
+                    )
+                    .foregroundColor(wingAccent)
 
                     Text("\(activeTasksCount)")
                         .font(.system(size: 13, weight: .regular)) // Font weight 400
-                        .foregroundColor(NotchTheme.orange)
+                        .foregroundColor(wingAccent)
                         .fixedSize()
                 }
                 .padding(.horizontal, 8)
                 .frame(width: 54, height: 24)
                 .background(
                     Capsule()
-                        .fill(Color.black)
+                        .fill(wingFill)
                         .overlay(
                             Capsule()
-                                .stroke(Color.white.opacity(0.14), lineWidth: 0.8)
+                                .stroke(wingBorder, lineWidth: 0.8)
                         )
                 )
-                .shadow(color: Color.black.opacity(0.35), radius: 3, x: 0, y: 1)
+                .shadow(color: Color.black.opacity(0.14), radius: 2, x: 0, y: 1)
                 .contentShape(Rectangle())
                 .onTapGesture {
                     NotchPanelController.shared.show()
@@ -53,27 +62,31 @@ public struct RightNotchIndicatorsView: View {
             // Timer Countdown Indicator (next to task indicator)
             if isTimerActive {
                 HStack(spacing: 5) {
-                    Image(systemName: "stopwatch")
-                        .font(.system(size: 11, weight: .regular))
-                        .foregroundColor(NotchTheme.orange)
+                    TasklyIcon(
+                        "Navigation/timer",
+                        fallback: "stopwatch",
+                        size: 14,
+                        isTemplate: true
+                    )
+                    .foregroundColor(wingAccent)
 
                     Text(timerManager.formattedTime)
                         .font(.system(size: 12, weight: .regular)) // Font weight 400
                         .monospacedDigit()
-                        .foregroundColor(NotchTheme.orange)
+                        .foregroundColor(wingAccent)
                         .fixedSize()
                 }
                 .padding(.horizontal, 8)
                 .frame(width: 82, height: 24)
                 .background(
                     Capsule()
-                        .fill(Color.black)
+                        .fill(wingFill)
                         .overlay(
                             Capsule()
-                                .stroke(Color.white.opacity(0.14), lineWidth: 0.8)
+                                .stroke(wingBorder, lineWidth: 0.8)
                         )
                 )
-                .shadow(color: Color.black.opacity(0.35), radius: 3, x: 0, y: 1)
+                .shadow(color: Color.black.opacity(0.14), radius: 2, x: 0, y: 1)
                 .contentShape(Rectangle())
                 .onTapGesture {
                     NotchPanelController.shared.show()

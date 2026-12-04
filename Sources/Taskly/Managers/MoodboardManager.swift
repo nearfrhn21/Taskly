@@ -416,19 +416,28 @@ public final class MoodboardManager: ObservableObject {
     }
 
     // MARK: - Universal AppKit Drag & Drop Support
-    public static let supportedDraggedTypes: [NSPasteboard.PasteboardType] = [
-        .fileURL,
-        .png,
-        .tiff,
-        .URL,
-        .string,
-        NSPasteboard.PasteboardType("public.image"),
-        NSPasteboard.PasteboardType("public.jpeg"),
-        NSPasteboard.PasteboardType("public.heic"),
-        NSPasteboard.PasteboardType("org.webmproject.webp"),
-        NSPasteboard.PasteboardType("com.compuserve.gif"),
-        NSPasteboard.PasteboardType("com.apple.pasteboard.promised-file-url")
-    ]
+    public static var supportedDraggedTypes: [NSPasteboard.PasteboardType] {
+        var types: [NSPasteboard.PasteboardType] = [
+            .fileURL,
+            .png,
+            .tiff,
+            .URL,
+            .string,
+            NSPasteboard.PasteboardType("public.image"),
+            NSPasteboard.PasteboardType("public.jpeg"),
+            NSPasteboard.PasteboardType("public.heic"),
+            NSPasteboard.PasteboardType("org.webmproject.webp"),
+            NSPasteboard.PasteboardType("com.compuserve.gif"),
+            NSPasteboard.PasteboardType("com.apple.pasteboard.promised-file-url")
+        ]
+        for promised in NSFilePromiseReceiver.readableDraggedTypes {
+            let pbType = NSPasteboard.PasteboardType(promised)
+            if !types.contains(pbType) {
+                types.append(pbType)
+            }
+        }
+        return types
+    }
 
     private static let imageExtensions: Set<String> = [
         "png", "jpg", "jpeg", "webp", "heic", "heif", "gif", "tiff", "tif", "bmp", "avif"
@@ -536,7 +545,28 @@ public final class MoodboardManager: ObservableObject {
             return addImage(img)
         }
 
-        // 3. String (hex color, URL, or plain text saved as .txt)
+        // 3. Promised files (Photos app, Safari, Mail, etc.)
+        if let promiseReceivers = pb.readObjects(forClasses: [NSFilePromiseReceiver.self], options: nil) as? [NSFilePromiseReceiver],
+           !promiseReceivers.isEmpty {
+            let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("TasklyDrops", isDirectory: true)
+            try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+            let queue = OperationQueue()
+            for receiver in promiseReceivers {
+                receiver.receivePromisedFiles(atDestination: tempDir, options: [:], operationQueue: queue) { [weak self] fileURL, error in
+                    guard error == nil else { return }
+                    let ext = fileURL.pathExtension.lowercased()
+                    if ext == "txt" {
+                        _ = self?.addTextFromFileURL(fileURL)
+                    } else {
+                        _ = self?.addImageFromFileURL(fileURL)
+                    }
+                    try? FileManager.default.removeItem(at: fileURL)
+                }
+            }
+            return true
+        }
+
+        // 4. String (hex color, URL, or plain text saved as .txt)
         if let rawStr = pb.string(forType: .string) {
             let trimmed = rawStr.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty {

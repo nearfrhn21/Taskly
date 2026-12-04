@@ -23,6 +23,8 @@ public final class StorageManager {
         public var theme: AppTheme
         public var allowCopyPasteItems: Bool
         public var launchAtLogin: Bool
+        public var hasCompletedOnboarding: Bool
+        public var calendarSyncEnabled: Bool
 
         public init(
             selectedTab: Int = 0,
@@ -33,7 +35,9 @@ public final class StorageManager {
             soundOnTimerFinish: Bool = true,
             theme: AppTheme = .dark,
             allowCopyPasteItems: Bool = true,
-            launchAtLogin: Bool = false
+            launchAtLogin: Bool = false,
+            hasCompletedOnboarding: Bool = false,
+            calendarSyncEnabled: Bool = true
         ) {
             self.selectedTab = selectedTab
             self.lastTimerMinutes = lastTimerMinutes
@@ -44,6 +48,8 @@ public final class StorageManager {
             self.theme = theme
             self.allowCopyPasteItems = allowCopyPasteItems
             self.launchAtLogin = launchAtLogin
+            self.hasCompletedOnboarding = hasCompletedOnboarding
+            self.calendarSyncEnabled = calendarSyncEnabled
         }
 
         public init(from decoder: Decoder) throws {
@@ -57,6 +63,8 @@ public final class StorageManager {
             self.theme = (try? c.decode(AppTheme.self, forKey: .theme)) ?? .dark
             self.allowCopyPasteItems = (try? c.decode(Bool.self, forKey: .allowCopyPasteItems)) ?? true
             self.launchAtLogin = (try? c.decode(Bool.self, forKey: .launchAtLogin)) ?? false
+            self.hasCompletedOnboarding = (try? c.decode(Bool.self, forKey: .hasCompletedOnboarding)) ?? false
+            self.calendarSyncEnabled = (try? c.decode(Bool.self, forKey: .calendarSyncEnabled)) ?? true
         }
     }
 

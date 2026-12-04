@@ -61,6 +61,12 @@ public final class AppState: ObservableObject {
         }
     }
 
+    @Published public var hasCompletedOnboarding: Bool = false {
+        didSet {
+            StorageManager.shared.updateSetting { $0.hasCompletedOnboarding = hasCompletedOnboarding }
+        }
+    }
+
     // MARK: - Tasks & Notes
     @Published public var tasks: [TaskItem] = []
     @Published public var noteText: String = ""
@@ -77,8 +83,18 @@ public final class AppState: ObservableObject {
         self.theme = settings.theme
         self.allowCopyPasteItems = settings.allowCopyPasteItems
         self.launchAtLogin = settings.launchAtLogin
+        self.hasCompletedOnboarding = settings.hasCompletedOnboarding
         self.tasks = StorageManager.shared.loadTasks()
         self.noteText = StorageManager.shared.loadNote()
+    }
+
+    public func completeOnboarding(opening tab: NotchTab? = nil) {
+        if let tab = tab {
+            self.currentTab = tab
+        }
+        if !self.hasCompletedOnboarding {
+            self.hasCompletedOnboarding = true
+        }
     }
 
     // MARK: - Launch at Login
@@ -102,10 +118,9 @@ public final class AppState: ObservableObject {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         objectWillChange.send()
-        // Keep oldest task on top and append new task at the bottom of active tasks
-        let insertIndex = tasks.firstIndex(where: { $0.isCompleted }) ?? tasks.count
-        let newItem = TaskItem(title: trimmed, isCompleted: false, order: insertIndex)
-        tasks.insert(newItem, at: insertIndex)
+        // Insert newest task at the top of the list; older tasks move down
+        let newItem = TaskItem(title: trimmed, isCompleted: false, order: 0)
+        tasks.insert(newItem, at: 0)
         normalizeAndSaveTasks()
     }
 
@@ -175,5 +190,19 @@ public final class AppState: ObservableObject {
     public func updateNoteText(_ newText: String) {
         self.noteText = newText
         StorageManager.shared.saveNoteDebounced(newText)
+    }
+
+    // MARK: - Clear All Local Data
+    public func clearAllLocalData() {
+        objectWillChange.send()
+        tasks.removeAll()
+        StorageManager.shared.saveTasks([])
+
+        noteText = ""
+        StorageManager.shared.saveNoteImmediately("")
+
+        MoodboardManager.shared.clearAll()
+        TimerManager.shared.reset()
+        CalendarManager.shared.unsyncCalendar()
     }
 }

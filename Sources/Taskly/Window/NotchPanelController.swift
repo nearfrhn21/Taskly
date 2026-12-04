@@ -6,14 +6,14 @@ public final class NotchPanelController: ObservableObject {
     public static let shared = NotchPanelController()
 
     private var panel: NotchPanel?
-    private var triggerPanel: NotchPanel?
+    private var panelDropContainer: PanelDropContainerView?
+    private var triggerPanels: [NotchPanel] = []
     private var rightWingsPanel: NotchPanel?
 
     private var outsideClickMonitor: Any?
     private var mouseMoveMonitor: Any?
     private var mouseMoveLocalMonitor: Any?
     private var dragMonitor: Any?
-    private var dragLocalMonitor: Any?
     private var mouseUpMonitor: Any?
     private var mouseUpLocalMonitor: Any?
 
@@ -30,20 +30,27 @@ public final class NotchPanelController: ObservableObject {
 
     private init() {
         setupPanel()
-        setupHoverTrigger()
+        setupHoverTriggers()
         setupWings()
-        setupOutsideClickMonitor()
-        setupHoverOutsideMonitor()
         setupGlobalDragMonitor()
         setupScreenChangeObserver()
         setupWingsObservers()
+        setupPinObserver()
+    }
+
+    deinit {
+        removeExpandedMonitors()
+        removeDragEndMonitors()
+        if let dragMonitor {
+            NSEvent.removeMonitor(dragMonitor)
+        }
     }
 
     private func setupPanel() {
         let screen = NotchGeometry.targetScreen()
         let initialFrame = NotchGeometry.panelFrame(on: screen)
 
-        let newPanel = NotchPanel(contentRect: initialFrame)
+        let newPanel = NotchPanel(contentRect: initialFrame, levelOffset: 4)
         newPanel.onEscapePressed = { [weak self] in
             guard let self = self else { return }
             if !AppState.shared.isPinned {
@@ -57,33 +64,54 @@ public final class NotchPanelController: ObservableObject {
             .environmentObject(CalendarManager.shared)
             .environmentObject(MoodboardManager.shared)
 
-        let hostingView = DragAcceptingHostingView(rootView: rootView)
-        hostingView.frame = NSRect(x: 0, y: 0, width: initialFrame.width, height: initialFrame.height)
-        hostingView.autoresizingMask = [.width, .height]
-        newPanel.contentView = hostingView
+        let hostingView = NSHostingView(rootView: rootView)
+        let containerView = PanelDropContainerView(
+            frame: NSRect(origin: .zero, size: initialFrame.size),
+            hostedView: hostingView
+        )
+        newPanel.contentView = containerView
 
         self.panel = newPanel
+        self.panelDropContainer = containerView
     }
 
-    private func setupHoverTrigger() {
-        let screen = NotchGeometry.targetScreen()
-        let triggerFrame = NotchGeometry.hoverTriggerFrame(on: screen)
+    private func setupHoverTriggers() {
+        for existing in triggerPanels {
+            existing.orderOut(nil)
+        }
+        triggerPanels.removeAll()
 
-        let trigger = NotchPanel(contentRect: triggerFrame)
-        trigger.ignoresMouseEvents = false
+        let screens = NSScreen.screens.isEmpty ? [NotchGeometry.targetScreen()] : NSScreen.screens
+        for screen in screens {
+            let triggerFrame = NotchGeometry.hoverTriggerFrame(on: screen)
+            let trigger = NotchPanel(contentRect: triggerFrame)
+            trigger.ignoresMouseEvents = false
 
-        let trackingView = HoverTrackingView(
-            onHover: { [weak self] in
-                self?.show()
-            },
-            onDragEnter: { [weak self] in
-                self?.showForDrag()
+            let targetScreen = screen
+            let trackingView = HoverTrackingView(
+                onHover: { [weak self] in
+                    self?.show(on: targetScreen)
+                },
+                onDragEnter: { [weak self] in
+                    self?.showForDrag(on: targetScreen)
+                }
+            )
+            trigger.contentView = trackingView
+            if panel?.isVisible != true {
+                trigger.orderFrontRegardless()
             }
-        )
-        trigger.contentView = trackingView
-        trigger.orderFrontRegardless()
+            triggerPanels.append(trigger)
+        }
+    }
 
-        self.triggerPanel = trigger
+    private func setTriggerPanelsVisible(_ visible: Bool) {
+        for trigger in triggerPanels {
+            if visible {
+                trigger.orderFrontRegardless()
+            } else {
+                trigger.orderOut(nil)
+            }
+        }
     }
 
     private func setupWings() {
@@ -156,38 +184,67 @@ public final class NotchPanelController: ObservableObject {
         }
     }
 
-    private func setupOutsideClickMonitor() {
-        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            guard let self = self, let panel = self.panel, !self.isModalInteractionActive else { return }
-            let clickLocation = NSEvent.mouseLocation
-            let screen = NotchGeometry.screenForPoint(clickLocation)
-            let triggerZone = NotchGeometry.notchTriggerZone(on: screen)
+    private func setupPinObserver() {
+        AppState.shared.$isPinned
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] isPinned in
+                guard let self = self, let panel = self.panel, panel.isVisible else { return }
+                if isPinned {
+                    self.removeExpandedMonitors()
+                } else {
+                    self.installExpandedMonitors()
+                }
+            }
+            .store(in: &cancellables)
+    }
 
-            if panel.isVisible {
+    private func installExpandedMonitors() {
+        guard !AppState.shared.isPinned else {
+            removeExpandedMonitors()
+            return
+        }
+
+        if outsideClickMonitor == nil {
+            outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+                guard let self = self, let panel = self.panel, panel.isVisible,
+                      !self.isModalInteractionActive, !AppState.shared.isPinned else { return }
+                let clickLocation = NSEvent.mouseLocation
                 let visibleFrame = NotchGeometry.visiblePanelFrame(from: panel.frame)
-                if !visibleFrame.contains(clickLocation) && !AppState.shared.isPinned {
+                if !visibleFrame.contains(clickLocation) {
                     DispatchQueue.main.async {
                         self.hide()
                     }
                 }
-            } else {
-                if triggerZone.contains(clickLocation) {
-                    DispatchQueue.main.async {
-                        self.show()
-                    }
-                }
+            }
+        }
+
+        if mouseMoveMonitor == nil {
+            mouseMoveMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved]) { [weak self] _ in
+                self?.handleExpandedMouseLocation(NSEvent.mouseLocation)
+            }
+        }
+
+        if mouseMoveLocalMonitor == nil {
+            mouseMoveLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved]) { [weak self] event in
+                self?.handleExpandedMouseLocation(NSEvent.mouseLocation)
+                return event
             }
         }
     }
 
-    private func setupHoverOutsideMonitor() {
-        mouseMoveMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved]) { [weak self] _ in
-            self?.handleMouseLocation(NSEvent.mouseLocation)
+    private func removeExpandedMonitors() {
+        if let monitor = outsideClickMonitor {
+            NSEvent.removeMonitor(monitor)
+            outsideClickMonitor = nil
         }
-
-        mouseMoveLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved]) { [weak self] event in
-            self?.handleMouseLocation(NSEvent.mouseLocation)
-            return event
+        if let monitor = mouseMoveMonitor {
+            NSEvent.removeMonitor(monitor)
+            mouseMoveMonitor = nil
+        }
+        if let monitor = mouseMoveLocalMonitor {
+            NSEvent.removeMonitor(monitor)
+            mouseMoveLocalMonitor = nil
         }
     }
 
@@ -195,19 +252,30 @@ public final class NotchPanelController: ObservableObject {
         dragMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDragged]) { [weak self] _ in
             self?.handleGlobalMouseDragged()
         }
+    }
 
-        dragLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDragged]) { [weak self] event in
-            self?.handleGlobalMouseDragged()
-            return event
+    private func installDragEndMonitors() {
+        if mouseUpMonitor == nil {
+            mouseUpMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseUp]) { [weak self] _ in
+                self?.handleGlobalMouseUp()
+            }
         }
-
-        mouseUpMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseUp]) { [weak self] _ in
-            self?.handleGlobalMouseUp()
+        if mouseUpLocalMonitor == nil {
+            mouseUpLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseUp]) { [weak self] event in
+                self?.handleGlobalMouseUp()
+                return event
+            }
         }
+    }
 
-        mouseUpLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseUp]) { [weak self] event in
-            self?.handleGlobalMouseUp()
-            return event
+    private func removeDragEndMonitors() {
+        if let monitor = mouseUpMonitor {
+            NSEvent.removeMonitor(monitor)
+            mouseUpMonitor = nil
+        }
+        if let monitor = mouseUpLocalMonitor {
+            NSEvent.removeMonitor(monitor)
+            mouseUpLocalMonitor = nil
         }
     }
 
@@ -224,21 +292,24 @@ public final class NotchPanelController: ObservableObject {
 
         if lastCheckedDragWasImage && !isExternalImageDragActive {
             DispatchQueue.main.async {
-                self.isExternalImageDragActive = true
-                MoodboardManager.shared.isExternalDragActive = true
                 self.showForDrag()
             }
         }
     }
 
     private func handleGlobalMouseUp() {
-        guard isExternalImageDragActive else { return }
+        guard isExternalImageDragActive else {
+            removeDragEndMonitors()
+            return
+        }
 
         // Brief delay so AppKit's performDragOperation completes before checking collapse
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) { [weak self] in
             guard let self = self else { return }
             self.isExternalImageDragActive = false
             self.lastCheckedDragWasImage = false
+            self.panelDropContainer?.isDropOverlayActive = false
+            self.removeDragEndMonitors()
             MoodboardManager.shared.isExternalDragActive = false
             MoodboardManager.shared.isExternalDropHovered = false
 
@@ -251,27 +322,14 @@ public final class NotchPanelController: ObservableObject {
         }
     }
 
-    private func handleMouseLocation(_ location: NSPoint) {
-        guard let panel = panel, !AppState.shared.isPinned, !isModalInteractionActive, !isExternalImageDragActive else { return }
+    private func handleExpandedMouseLocation(_ location: NSPoint) {
+        clearStaleDragStateIfNeeded()
+        guard let panel = panel, panel.isVisible,
+              !AppState.shared.isPinned, !isModalInteractionActive, !isExternalImageDragActive else { return }
 
-        let screen = NotchGeometry.screenForPoint(location)
-
-        if panel.isVisible {
-            let keepOpenFrame = NotchGeometry.hoverKeepOpenFrame(from: panel.frame)
-            if !keepOpenFrame.contains(location) {
-                hide()
-            }
-        } else {
-            // Follow the active display as the cursor moves between monitors
-            if screen.frame != lastTrackedScreenFrame {
-                lastTrackedScreenFrame = screen.frame
-                reposition(on: screen)
-            }
-
-            let triggerZone = NotchGeometry.notchTriggerZone(on: screen)
-            if triggerZone.contains(location) {
-                show(on: screen)
-            }
+        let keepOpenFrame = NotchGeometry.hoverKeepOpenFrame(from: panel.frame)
+        if !keepOpenFrame.contains(location) {
+            hide()
         }
     }
 
@@ -279,6 +337,7 @@ public final class NotchPanelController: ObservableObject {
         NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
             .sink { [weak self] _ in
                 self?.lastTrackedScreenFrame = .zero
+                self?.setupHoverTriggers()
                 self?.reposition(on: NotchGeometry.activeScreen())
             }
             .store(in: &cancellables)
@@ -295,9 +354,6 @@ public final class NotchPanelController: ObservableObject {
         panel?.setFrame(frame, display: true)
         panel?.contentView?.frame = NSRect(origin: .zero, size: frame.size)
 
-        let triggerFrame = NotchGeometry.hoverTriggerFrame(on: screen)
-        triggerPanel?.setFrame(triggerFrame, display: true)
-
         let wingsFrame = NotchGeometry.rightWingsFrame(on: screen)
         rightWingsPanel?.setFrame(wingsFrame, display: true)
 
@@ -313,15 +369,19 @@ public final class NotchPanelController: ObservableObject {
     }
 
     /// Reveals the panel directly on the Board tab WITHOUT stealing focus from the app initiating the drag
-    public func showForDrag() {
+    public func showForDrag(on explicitScreen: NSScreen? = nil) {
         guard let panel = panel else { return }
-        let screen = NotchGeometry.activeScreen()
+        let screen = explicitScreen ?? NotchGeometry.activeScreen()
 
         AppState.shared.currentTab = .board
         isExternalImageDragActive = true
+        panelDropContainer?.isDropOverlayActive = true
         MoodboardManager.shared.isExternalDragActive = true
+        installDragEndMonitors()
+        installExpandedMonitors()
 
         reposition(on: screen)
+        setTriggerPanelsVisible(false)
 
         if panel.isVisible {
             panel.orderFrontRegardless()
@@ -345,9 +405,11 @@ public final class NotchPanelController: ObservableObject {
         guard let panel = panel, !panel.isVisible else { return }
         let screen = explicitScreen ?? NotchGeometry.activeScreen()
         reposition(on: screen)
+        setTriggerPanelsVisible(false)
 
         AppState.shared.isPanelOpen = true
         updateWingsVisibility()
+        installExpandedMonitors()
 
         panel.alphaValue = 0.0
         panel.makeKeyAndOrderFront(nil)
@@ -362,6 +424,8 @@ public final class NotchPanelController: ObservableObject {
 
     public func hide() {
         guard let panel = panel, panel.isVisible else { return }
+        removeExpandedMonitors()
+        panelDropContainer?.isDropOverlayActive = false
 
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = 0.14
@@ -370,6 +434,7 @@ public final class NotchPanelController: ObservableObject {
         }, completionHandler: {
             panel.orderOut(nil)
             AppState.shared.isPanelOpen = false
+            self.setTriggerPanelsVisible(true)
             self.updateWingsVisibility()
         })
     }
@@ -377,15 +442,34 @@ public final class NotchPanelController: ObservableObject {
     public func didFinishExternalDrop() {
         isExternalImageDragActive = false
         lastCheckedDragWasImage = false
+        panelDropContainer?.isDropOverlayActive = false
+        removeDragEndMonitors()
         MoodboardManager.shared.isExternalDragActive = false
         MoodboardManager.shared.isExternalDropHovered = false
     }
+
+    public func clearStaleDragStateIfNeeded() {
+        guard (NSEvent.pressedMouseButtons & 1) == 0 else { return }
+        if isExternalImageDragActive || MoodboardManager.shared.isExternalDragActive || MoodboardManager.shared.isExternalDropHovered {
+            didFinishExternalDrop()
+        }
+    }
 }
 
-// MARK: - Native AppKit Drag Destination Hosting View for Main Panel
-private final class DragAcceptingHostingView<Content: View>: NSHostingView<Content> {
-    required init(rootView: Content) {
-        super.init(rootView: rootView)
+// MARK: - Native AppKit Full-Area Drop Container for Main Panel
+private final class PanelDropContainerView: NSView {
+    private let hostedView: NSView
+    var isDropOverlayActive: Bool = false
+
+    init(frame frameRect: NSRect, hostedView: NSView) {
+        self.hostedView = hostedView
+        super.init(frame: frameRect)
+        autoresizingMask = [.width, .height]
+
+        hostedView.frame = bounds
+        hostedView.autoresizingMask = [.width, .height]
+        addSubview(hostedView)
+
         registerForDraggedTypes(MoodboardManager.supportedDraggedTypes)
     }
 
@@ -393,7 +477,29 @@ private final class DragAcceptingHostingView<Content: View>: NSHostingView<Conte
         fatalError("init(coder:) has not been implemented")
     }
 
+    override func layout() {
+        super.layout()
+        hostedView.frame = bounds
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        if isDropOverlayActive {
+            // Only intercept hit-testing while a drag is actively in progress (primary button held down).
+            // Never block scrollWheel, hover, or normal clicks if macOS swallowed a global mouseUp.
+            if (NSEvent.pressedMouseButtons & 1) != 0 {
+                return bounds.contains(point) ? self : nil
+            } else {
+                isDropOverlayActive = false
+                DispatchQueue.main.async {
+                    NotchPanelController.shared.clearStaleDragStateIfNeeded()
+                }
+            }
+        }
+        return super.hitTest(point)
+    }
+
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        isDropOverlayActive = true
         DispatchQueue.main.async {
             AppState.shared.currentTab = .board
             MoodboardManager.shared.isExternalDropHovered = true
@@ -402,10 +508,25 @@ private final class DragAcceptingHostingView<Content: View>: NSHostingView<Conte
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        isDropOverlayActive = true
+        if !MoodboardManager.shared.isExternalDropHovered || AppState.shared.currentTab != .board {
+            DispatchQueue.main.async {
+                AppState.shared.currentTab = .board
+                MoodboardManager.shared.isExternalDropHovered = true
+            }
+        }
         return .copy
     }
 
     override func draggingExited(_ sender: NSDraggingInfo?) {
+        isDropOverlayActive = MoodboardManager.shared.isExternalDragActive
+        DispatchQueue.main.async {
+            MoodboardManager.shared.isExternalDropHovered = false
+        }
+    }
+
+    override func draggingEnded(_ sender: NSDraggingInfo) {
+        isDropOverlayActive = false
         DispatchQueue.main.async {
             MoodboardManager.shared.isExternalDropHovered = false
         }
@@ -417,6 +538,7 @@ private final class DragAcceptingHostingView<Content: View>: NSHostingView<Conte
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         let handled = MoodboardManager.shared.handleDraggingPasteboard(sender.draggingPasteboard)
+        isDropOverlayActive = false
         DispatchQueue.main.async {
             NotchPanelController.shared.didFinishExternalDrop()
         }
@@ -424,6 +546,7 @@ private final class DragAcceptingHostingView<Content: View>: NSHostingView<Conte
     }
 
     override func concludeDragOperation(_ sender: NSDraggingInfo?) {
+        isDropOverlayActive = false
         DispatchQueue.main.async {
             NotchPanelController.shared.didFinishExternalDrop()
         }
@@ -462,9 +585,29 @@ private final class HoverTrackingView: NSView {
         onHover()
     }
 
+    override func mouseDown(with event: NSEvent) {
+        onHover()
+    }
+
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
         onDragEnter()
         return .copy
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        return .copy
+    }
+
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        return true
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let handled = MoodboardManager.shared.handleDraggingPasteboard(sender.draggingPasteboard)
+        DispatchQueue.main.async {
+            NotchPanelController.shared.didFinishExternalDrop()
+        }
+        return handled
     }
 }
 
@@ -503,8 +646,28 @@ private final class HoverHostingView<Content: View>: NSHostingView<Content> {
         onHover()
     }
 
+    override func mouseDown(with event: NSEvent) {
+        onHover()
+    }
+
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
         onDragEnter()
         return .copy
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        return .copy
+    }
+
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        return true
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let handled = MoodboardManager.shared.handleDraggingPasteboard(sender.draggingPasteboard)
+        DispatchQueue.main.async {
+            NotchPanelController.shared.didFinishExternalDrop()
+        }
+        return handled
     }
 }

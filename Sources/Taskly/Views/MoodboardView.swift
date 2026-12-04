@@ -1,12 +1,32 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+private struct BoardScrollOffsetKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+private struct BoardContentWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
 public struct MoodboardView: View {
     @EnvironmentObject var appState: AppState
     @EnvironmentObject var moodboard: MoodboardManager
 
     @State private var isConfirmingClear: Bool = false
+    @State private var isHoveringClear: Bool = false
+    @State private var isHoveringCancel: Bool = false
+    @State private var isHoveringConfirmClear: Bool = false
     @State private var hoveredItemId: UUID?
+    @State private var scrollOffsetX: CGFloat = 0
+    @State private var contentWidth: CGFloat = 0
+    @State private var viewportWidth: CGFloat = 1
 
     public init() {}
 
@@ -15,39 +35,89 @@ public struct MoodboardView: View {
         let hasItems = !moodboard.items.isEmpty
         let isDragging = moodboard.isExternalDragActive || moodboard.isExternalDropHovered
 
-        ZStack(alignment: .bottomTrailing) {
+        ZStack(alignment: .topTrailing) {
+            // Main Horizontal Board Strip (Figma Content 78:499 + Bottom Horizontal Scroll Bar 78:450)
             VStack(spacing: 0) {
                 if moodboard.items.isEmpty {
                     emptyBoardState(palette: palette)
                 } else {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(alignment: .center, spacing: 8) {
-                            ForEach(moodboard.items) { item in
-                                boardCard(for: item, palette: palette)
+                    GeometryReader { viewportGeo in
+                        let cardHeight = max(96, viewportGeo.size.height)
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(alignment: .center, spacing: 3) {
+                                ForEach(moodboard.items) { item in
+                                    boardCard(for: item, cardHeight: cardHeight, palette: palette)
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                            .background(
+                                GeometryReader { contentGeo in
+                                    Color.clear
+                                        .preference(
+                                            key: BoardScrollOffsetKey.self,
+                                            value: -contentGeo.frame(in: .named("boardScroll")).minX
+                                        )
+                                        .preference(
+                                            key: BoardContentWidthKey.self,
+                                            value: contentGeo.size.width
+                                        )
+                                }
+                            )
+                        }
+                        .contentShape(Rectangle())
+                        .coordinateSpace(name: "boardScroll")
+                        .onAppear {
+                            viewportWidth = max(1, viewportGeo.size.width)
+                        }
+                        .onChange(of: viewportGeo.size.width) { newWidth in
+                            if abs(viewportWidth - newWidth) > 0.5 {
+                                viewportWidth = max(1, newWidth)
                             }
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 6)
+                        .onPreferenceChange(BoardScrollOffsetKey.self) { val in
+                            if abs(scrollOffsetX - val) > 0.5 {
+                                scrollOffsetX = val
+                            }
+                        }
+                        .onPreferenceChange(BoardContentWidthKey.self) { val in
+                            if abs(contentWidth - val) > 0.5 {
+                                contentWidth = val
+                            }
+                        }
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+
+                // Bottom Horizontal Scrollbar (Figma 78:450: 6pt tall #262626 track + #6D6D6D thumb)
+                if shouldShowHorizontalScrollbar {
+                    horizontalScrollbar(palette: palette)
+                        .padding(.horizontal, 53)
+                        .padding(.top, 5)
+                        .padding(.bottom, 5)
+                        .allowsHitTesting(false)
+                } else {
+                    Spacer()
+                        .frame(height: 16)
                 }
             }
+            .padding(.top, appState.activeTopInset)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(
                 Group {
                     if isDragging {
                         ZStack {
                             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .fill(NotchTheme.orange.opacity(moodboard.isExternalDropHovered ? 0.14 : 0.06))
+                                .fill(palette.accent.opacity(moodboard.isExternalDropHovered ? 0.14 : 0.06))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                                         .stroke(
-                                            NotchTheme.orange.opacity(moodboard.isExternalDropHovered ? 0.9 : 0.45),
+                                            palette.accent.opacity(moodboard.isExternalDropHovered ? 0.9 : 0.45),
                                             style: StrokeStyle(lineWidth: 1.8, dash: [6, 4])
                                         )
                                 )
+                                .padding(.top, appState.activeTopInset)
                                 .padding(.horizontal, 12)
-                                .padding(.vertical, 4)
+                                .padding(.bottom, 10)
 
                             if moodboard.isExternalDropHovered {
                                 HStack(spacing: 6) {
@@ -60,7 +130,7 @@ public struct MoodboardView: View {
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 6)
                                 .background(Capsule().fill(Color.black.opacity(0.78)))
-                                .overlay(Capsule().stroke(NotchTheme.orange.opacity(0.6), lineWidth: 1))
+                                .overlay(Capsule().stroke(palette.accent.opacity(0.6), lineWidth: 1))
                             }
                         }
                         .allowsHitTesting(false)
@@ -80,89 +150,163 @@ public struct MoodboardView: View {
                     .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 0.8))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                     .padding(.leading, 16)
-                    .padding(.bottom, 6)
+                    .padding(.bottom, 18)
                     .allowsHitTesting(false)
                     .transition(.opacity)
             }
 
-            // Bottom-Right Clear Button with Inline Confirmation (same placement as Copy on Notes)
+            // Top-Right Clear Button (Figma 78:746: Enabled / Hovered open-lid / Confirmation [Cancel] [Clear])
             Group {
                 if isConfirmingClear && hasItems {
                     HStack(spacing: 6) {
-                        Text("Clear all?")
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundColor(palette.textSecondary)
-
                         Button(action: {
                             withAnimation(.easeInOut(duration: 0.15)) {
                                 isConfirmingClear = false
+                                isHoveringCancel = false
                             }
                         }) {
                             Text("Cancel")
-                                .font(.system(size: 11.5, weight: .regular))
+                                .font(.system(size: 13, weight: .medium))
                                 .foregroundColor(palette.textPrimary)
                                 .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(Capsule().fill(palette.surfaceHighlight))
+                                .padding(.vertical, 2)
+                                .frame(height: 24)
+                                .background(
+                                    ZStack {
+                                        Capsule()
+                                            .fill(palette.activePillHighlight)
+                                        if isHoveringCancel {
+                                            Capsule()
+                                                .fill(NotchTheme.secondaryHoverOverlay)
+                                        }
+                                    }
+                                )
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
+                        .onHover { hovering in
+                            withAnimation(.easeInOut(duration: 0.12)) {
+                                isHoveringCancel = hovering
+                            }
+                        }
 
                         Button(action: {
                             withAnimation(.easeInOut(duration: 0.15)) {
                                 moodboard.clearAll()
                                 isConfirmingClear = false
+                                isHoveringConfirmClear = false
                             }
                         }) {
                             Text("Clear")
-                                .font(.system(size: 11.5, weight: .semibold))
+                                .font(.system(size: 13, weight: .medium))
                                 .foregroundColor(.white)
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 4)
-                                .background(Capsule().fill(NotchTheme.weekendRed))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .frame(height: 24)
+                                .background(
+                                    ZStack {
+                                        Capsule()
+                                            .fill(NotchTheme.weekendRed)
+                                        if isHoveringConfirmClear {
+                                            Capsule()
+                                                .fill(NotchTheme.primaryHoverOverlay)
+                                        }
+                                    }
+                                )
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
+                        .onHover { hovering in
+                            withAnimation(.easeInOut(duration: 0.12)) {
+                                isHoveringConfirmClear = hovering
+                            }
+                        }
                     }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(
-                        Capsule()
-                            .fill(palette.isLight ? Color.white.opacity(0.95) : Color.black.opacity(0.88))
-                            .overlay(Capsule().stroke(palette.divider, lineWidth: 0.8))
-                    )
-                    .transition(.scale(scale: 0.92).combined(with: .opacity))
+                    .transition(.scale(scale: 0.94).combined(with: .opacity))
                 } else {
                     Button(action: {
                         withAnimation(.easeInOut(duration: 0.15)) {
                             isConfirmingClear = true
+                            isHoveringClear = false
                         }
                     }) {
-                        HStack(spacing: 5) {
-                            Image(systemName: "trash")
-                                .font(.system(size: 11, weight: .medium))
+                        HStack(spacing: 4) {
+                            TasklyIcon(
+                                (isHoveringClear && hasItems) ? "Controls/clear-hover" : "Controls/clear",
+                                fallback: "trash",
+                                size: 20,
+                                isTemplate: true,
+                                preserveIntrinsicSize: true
+                            )
                             Text("Clear")
-                                .font(.system(size: 12, weight: .regular))
+                                .font(.system(size: 13, weight: .medium))
                         }
-                        .foregroundColor(hasItems ? palette.textPrimary : palette.textTertiary)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 5)
+                        .foregroundColor(hasItems ? palette.textPrimary : palette.placeholderColor)
+                        .padding(.leading, 6)
+                        .padding(.trailing, 8)
+                        .padding(.vertical, 2)
+                        .frame(height: 24)
                         .background(
-                            Capsule()
-                                .fill(palette.surfaceHighlight)
+                            ZStack {
+                                Capsule()
+                                    .fill(palette.activePillHighlight)
+                                if isHoveringClear && hasItems {
+                                    Capsule()
+                                        .fill(NotchTheme.secondaryHoverOverlay)
+                                }
+                            }
                         )
+                        .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                     .disabled(!hasItems)
-                    .contentShape(Rectangle())
+                    .onHover { hovering in
+                        withAnimation(.easeInOut(duration: 0.12)) {
+                            isHoveringClear = hovering
+                        }
+                    }
                     .help("Clear all items on board")
                     .transition(.opacity)
                 }
             }
-            .padding(.trailing, 16)
-            .padding(.bottom, 6)
+            .padding(.top, 5)
+            .padding(.trailing, 5)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onDisappear {
             isConfirmingClear = false
         }
+    }
+
+    private var shouldShowHorizontalScrollbar: Bool {
+        !moodboard.items.isEmpty && contentWidth > viewportWidth + 2
+    }
+
+    @ViewBuilder
+    private func horizontalScrollbar(palette: ThemePalette) -> some View {
+        GeometryReader { geo in
+            let trackWidth = max(60, geo.size.width)
+            let hasOverflow = contentWidth > viewportWidth + 2
+            let visibleRatio = hasOverflow
+                ? min(0.82, max(0.22, viewportWidth / max(1, contentWidth)))
+                : 0.27
+            let thumbWidth = max(36, trackWidth * visibleRatio)
+            let maxScroll = max(1, contentWidth - viewportWidth)
+            let progress = hasOverflow ? min(1, max(0, scrollOffsetX / maxScroll)) : 0
+            let thumbOffsetX = progress * max(0, trackWidth - thumbWidth)
+
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(palette.scrollbarTrack)
+                    .frame(width: trackWidth, height: 6)
+
+                Capsule()
+                    .fill(palette.scrollbarThumb)
+                    .frame(width: thumbWidth, height: 6)
+                    .offset(x: thumbOffsetX)
+            }
+        }
+        .frame(height: 6)
     }
 
     @ViewBuilder
@@ -177,11 +321,11 @@ public struct MoodboardView: View {
             .foregroundColor(palette.placeholderColor)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
     }
 
     @ViewBuilder
-    private func boardCard(for item: MoodboardItem, palette: ThemePalette) -> some View {
-        let cardHeight: CGFloat = 114
+    private func boardCard(for item: MoodboardItem, cardHeight: CGFloat, palette: ThemePalette) -> some View {
         let isHovered = (hoveredItemId == item.id)
 
         ZStack(alignment: .topTrailing) {
@@ -195,145 +339,121 @@ public struct MoodboardView: View {
                             .aspectRatio(contentMode: .fill)
                             .frame(width: width, height: cardHeight)
                             .clipped()
-                            .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     } else {
-                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .fill(palette.surfaceHighlight)
-                            .frame(width: 94, height: cardHeight)
+                            .frame(width: 108, height: cardHeight)
                     }
 
                 case .color:
+                    // Figma 78:511 / 78:704: sleek 48pt-wide color swatch strip, radius 10pt
                     let swatchColor = Color(hex: item.hexColor ?? "#FFFFFF") ?? .white
-                    ZStack(alignment: .bottomLeading) {
-                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    ZStack(alignment: .bottom) {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .fill(swatchColor)
-                            .frame(width: 80, height: cardHeight)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                    .stroke(palette.divider, lineWidth: 1)
-                            )
+                            .frame(width: 48, height: cardHeight)
 
-                        if let hex = item.hexColor {
+                        if let hex = item.hexColor, isHovered {
                             Text(hex)
-                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
                                 .foregroundColor(.white)
-                                .padding(.horizontal, 6)
+                                .lineLimit(1)
+                                .padding(.horizontal, 4)
                                 .padding(.vertical, 2)
-                                .background(Capsule().fill(Color.black.opacity(0.62)))
-                                .padding(5)
-                                .opacity(isHovered ? 1.0 : 0.0)
+                                .background(Capsule().fill(Color.black.opacity(0.70)))
+                                .padding(.bottom, 5)
+                                .transition(.opacity)
                         }
                     }
 
                 case .link:
+                    // Figma 78:658: 171pt bordered card (#565656), 4pt padding, 6pt thumbnail + bottom domain & link icon
                     let isLoading = moodboard.loadingItemIDs.contains(item.id)
+                    let linkWidth: CGFloat = 171
 
-                    if let thumb = moodboard.image(for: item) {
-                        // Thumbnail fetched successfully -> rich preview card with thumbnail + link label
-                        let linkWidth: CGFloat = 144
-                        let thumbHeight = cardHeight - 26
+                    VStack(spacing: 4) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(palette.isLight ? Color.black.opacity(0.06) : Color.white.opacity(0.08))
 
-                        VStack(alignment: .leading, spacing: 0) {
-                            Image(nsImage: thumb)
-                                .resizable()
-                                .aspectRatio(contentMode: .fill)
-                                .frame(width: linkWidth, height: thumbHeight)
-                                .clipped()
-
-                            HStack(spacing: 5) {
-                                Image(systemName: "globe")
-                                    .font(.system(size: 10, weight: .medium))
-                                    .foregroundColor(palette.textSecondary)
-                                Text(item.displayDomain)
-                                    .font(.system(size: 11, weight: .medium))
-                                    .foregroundColor(palette.textPrimary)
-                                    .lineLimit(1)
-                            }
-                            .padding(.horizontal, 8)
-                            .frame(width: linkWidth, height: 26, alignment: .leading)
-                            .background(palette.isLight ? Color.black.opacity(0.06) : Color.black.opacity(0.65))
-                        }
-                        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                .stroke(palette.divider, lineWidth: 1)
-                        )
-                        .transition(.opacity)
-                    } else {
-                        // No thumbnail available -> compact clean link pill with web icon only
-                        HStack(spacing: 6) {
-                            if isLoading {
+                            if let thumb = moodboard.image(for: item) {
+                                Image(nsImage: thumb)
+                                    .resizable()
+                                    .aspectRatio(contentMode: .fill)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    .clipped()
+                            } else if isLoading {
                                 ProgressView()
-                                    .controlSize(.mini)
-                                    .scaleEffect(0.75)
+                                    .controlSize(.small)
+                                    .scaleEffect(0.8)
                             } else {
-                                Image(systemName: "globe")
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundColor(NotchTheme.orange)
+                                TasklyIcon(
+                                    "Controls/link",
+                                    fallback: "link",
+                                    size: 20,
+                                    isTemplate: true,
+                                    preserveIntrinsicSize: true
+                                )
+                                .foregroundColor(palette.iconMuted)
                             }
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
 
+                        HStack(spacing: 6) {
                             Text(item.displayDomain)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.system(size: 12, weight: .regular))
                                 .foregroundColor(palette.textPrimary)
                                 .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+
+                            TasklyIcon(
+                                "Controls/link",
+                                fallback: "link",
+                                size: 20,
+                                isTemplate: true,
+                                preserveIntrinsicSize: true
+                            )
+                            .foregroundColor(palette.iconMuted)
                         }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 9)
-                        .frame(maxWidth: 180)
-                        .background(
-                            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                .fill(palette.isLight ? Color.black.opacity(0.06) : Color.white.opacity(0.10))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                .stroke(palette.divider, lineWidth: 1)
-                        )
+                        .frame(height: 20)
                     }
+                    .padding(4)
+                    .frame(width: linkWidth, height: cardHeight)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(palette.cardBorder, lineWidth: 1)
+                    )
 
                 case .text:
-                    // Compact .txt file card (click to copy full unformatted plain text)
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 6) {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    .fill(NotchTheme.orange.opacity(0.16))
-                                    .frame(width: 28, height: 28)
-                                Image(systemName: "doc.text")
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundColor(NotchTheme.orange)
-                            }
+                    // Figma 78:669: 91pt bordered card (#565656), 4pt padding, snippet text + centered TXT icon at bottom
+                    let previewText = snippetPreview(for: item)
 
-                            Text(".txt")
-                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                                .foregroundColor(palette.textSecondary)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Capsule().fill(palette.surfaceHighlight))
-
-                            Spacer(minLength: 0)
-                        }
-
-                        Spacer(minLength: 0)
-
-                        Text(item.displayTextTitle)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(palette.textPrimary)
-                            .lineLimit(2)
+                    VStack(spacing: 4) {
+                        Text(previewText)
+                            .font(.system(size: 12, weight: .regular))
+                            .foregroundColor(palette.completedTextColor)
                             .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                            .clipped()
 
-                        Text("Click to copy")
-                            .font(.system(size: 9.5, weight: .regular))
-                            .foregroundColor(palette.textTertiary)
+                        TasklyIcon(
+                            "Controls/txt-file",
+                            fallback: "doc.text",
+                            size: 20,
+                            isTemplate: true,
+                            preserveIntrinsicSize: true
+                        )
+                        .foregroundColor(palette.iconMuted)
                     }
-                    .padding(10)
-                    .frame(width: 118, height: cardHeight, alignment: .topLeading)
-                    .background(
-                        RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .fill(palette.isLight ? Color.black.opacity(0.05) : Color.white.opacity(0.08))
-                    )
+                    .padding(4)
+                    .frame(width: 91, height: cardHeight)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .stroke(isHovered ? NotchTheme.orange.opacity(0.45) : palette.divider, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(isHovered ? palette.accent.opacity(0.65) : palette.cardBorder, lineWidth: 1)
                     )
                 }
             }
@@ -387,5 +507,14 @@ public struct MoodboardView: View {
                 moodboard.deleteItem(item)
             }
         }
+    }
+
+    private func snippetPreview(for item: MoodboardItem) -> String {
+        if let content = moodboard.readTextContent(for: item)?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+           !content.isEmpty {
+            return String(content.prefix(180))
+        }
+        return item.displayTextTitle
     }
 }

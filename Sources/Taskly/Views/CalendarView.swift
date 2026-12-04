@@ -4,9 +4,15 @@ public struct CalendarView: View {
     @EnvironmentObject var appState: AppState
     @EnvironmentObject var calendarManager: CalendarManager
 
+    @State private var isHoveringSync: Bool = false
+    @State private var isHoveringToday: Bool = false
+    @State private var isHoveringPrev: Bool = false
+    @State private var isHoveringNext: Bool = false
+    @State private var hoveredDayId: Date?
+
     public init() {}
 
-    private var formattedDateSubheader: String {
+    private var formattedDateHeader: String {
         let calendar = Calendar.current
         let date = calendarManager.selectedDate
         let formatter = DateFormatter()
@@ -21,7 +27,7 @@ public struct CalendarView: View {
             return "Yesterday, \(dateString)"
         } else {
             let weekdayFormatter = DateFormatter()
-            weekdayFormatter.dateFormat = "EEEE"
+            weekdayFormatter.dateFormat = "EEE"
             return "\(weekdayFormatter.string(from: date)), \(dateString)"
         }
     }
@@ -29,216 +35,299 @@ public struct CalendarView: View {
     public var body: some View {
         let palette = ThemePalette.palette(for: appState.theme)
         let isToday = Calendar.current.isDateInToday(calendarManager.selectedDate)
+        let selectedMonth = Calendar.current.component(.month, from: calendarManager.selectedDate)
 
         ScrollViewReader { scrollProxy in
-            VStack(alignment: .leading, spacing: 5) {
-                // Month Header OUTSIDE on top of the date picker + Week Badge + Target Icon ◎
-                HStack(spacing: 8) {
-                    Text(calendarManager.selectedMonthYearTitle)
-                        .font(.system(size: 13.5, weight: .semibold))
+            ZStack(alignment: .topTrailing) {
+                // Main Calendar Content (Figma 78:1272 unsynced / 78:1693 synced)
+                VStack(spacing: 0) {
+                    // Row 1: Centered Selected Date Header ("Today, 4 Dec 2026")
+                    Text(formattedDateHeader)
+                        .font(.system(size: 13, weight: .regular))
                         .foregroundColor(palette.textPrimary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.bottom, 4)
 
-                    Text(calendarManager.weekLabel)
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundColor(palette.textSecondary)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(
-                            Capsule()
-                                .fill(palette.surfaceHighlight)
+                    // Row 2: Responsive Full-Width 7-Day Date Strip with Chevrons (Figma 78:1873: justify-between across 448pt+)
+                    HStack(spacing: 16) {
+                        Button(action: {
+                            let target = calendarManager.goToPreviousWeek()
+                            let weekStart = calendarManager.startOfWeek(for: target)
+                            withAnimation(.easeInOut(duration: 0.22)) {
+                                scrollProxy.scrollTo(weekStart, anchor: .leading)
+                            }
+                        }) {
+                            TasklyIcon(
+                                "Controls/chevron-left",
+                                fallback: "chevron.left",
+                                size: 20,
+                                isTemplate: true,
+                                preserveIntrinsicSize: true
+                            )
+                            .foregroundColor(
+                                !calendarManager.canGoPreviousWeek
+                                    ? palette.iconMuted.opacity(0.35)
+                                    : (isHoveringPrev ? palette.textPrimary : palette.iconMuted)
+                            )
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!calendarManager.canGoPreviousWeek)
+                        .onHover { hovering in
+                            isHoveringPrev = hovering
+                        }
+                        .help("Previous Week")
+
+                        GeometryReader { stripGeo in
+                            let tileWidth: CGFloat = 44
+                            let dynamicSpacing = max(6, (stripGeo.size.width - (tileWidth * 7)) / 6)
+
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                LazyHStack(spacing: dynamicSpacing) {
+                                    ForEach(calendarManager.weekDays) { day in
+                                        let isSelected = Calendar.current.isDate(day.date, inSameDayAs: calendarManager.selectedDate)
+                                        let isHovered = (hoveredDayId == day.id)
+                                        let dayMonth = Calendar.current.component(.month, from: day.date)
+                                        let isDifferentMonth = (dayMonth != selectedMonth)
+
+                                        Button {
+                                            withAnimation(.easeInOut(duration: 0.15)) {
+                                                calendarManager.selectDate(day.date)
+                                            }
+                                        } label: {
+                                            VStack(spacing: 1) {
+                                                Text("\(day.dayNumber)")
+                                                    .font(.system(size: 13, weight: .medium))
+                                                    .foregroundColor(
+                                                        day.isWeekend ? NotchTheme.weekendRed : palette.textPrimary
+                                                    )
+
+                                                // Subtle 2pt event indicator dots (Figma Frame 56: 11x2)
+                                                HStack(spacing: 1.5) {
+                                                    let dotCount = calendarManager.hasPermission
+                                                        ? min(4, day.eventCount)
+                                                        : (day.hasEvents ? 4 : 0)
+                                                    ForEach(0..<dotCount, id: \.self) { _ in
+                                                        Circle()
+                                                            .fill(palette.textPrimary.opacity(isSelected ? 0.85 : 0.65))
+                                                            .frame(width: 2, height: 2)
+                                                    }
+                                                }
+                                                .frame(height: 2)
+                                                .opacity(day.hasEvents ? 1.0 : 0.0)
+                                            }
+                                            .padding(.top, 2)
+                                            .padding(.bottom, 4)
+                                            .frame(width: tileWidth, height: 28)
+                                            .background(
+                                                Group {
+                                                    if isSelected {
+                                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                                            .fill(palette.activePillHighlight)
+                                                    } else if isHovered {
+                                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                                            .fill(palette.activePillHighlight.opacity(0.45))
+                                                    }
+                                                }
+                                            )
+                                            .opacity(isDifferentMonth && !isSelected ? 0.40 : 1.0)
+                                            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                        }
+                                        .buttonStyle(.plain)
+                                        .onHover { hovering in
+                                            hoveredDayId = hovering ? day.id : (hoveredDayId == day.id ? nil : hoveredDayId)
+                                        }
+                                        .id(day.id)
+                                    }
+                                }
+                            }
+                        }
+                        .frame(height: 28)
+
+                        Button(action: {
+                            let target = calendarManager.goToNextWeek()
+                            let weekStart = calendarManager.startOfWeek(for: target)
+                            withAnimation(.easeInOut(duration: 0.22)) {
+                                scrollProxy.scrollTo(weekStart, anchor: .leading)
+                            }
+                        }) {
+                            TasklyIcon(
+                                "Controls/chevron-right",
+                                fallback: "chevron.right",
+                                size: 20,
+                                isTemplate: true,
+                                preserveIntrinsicSize: true
+                            )
+                            .foregroundColor(
+                                !calendarManager.canGoNextWeek
+                                    ? palette.iconMuted.opacity(0.35)
+                                    : (isHoveringNext ? palette.textPrimary : palette.iconMuted)
+                            )
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!calendarManager.canGoNextWeek)
+                        .onHover { hovering in
+                            isHoveringNext = hovering
+                        }
+                        .help("Next Week")
+                    }
+
+                    // Row 3: Unsynced Prompt (Figma 78:1270) vs Synced Events List (Figma 78:1691)
+                    if !calendarManager.hasPermission {
+                        VStack(spacing: 2) {
+                            Text("Sync your calendar")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(palette.textPrimary)
+
+                            Text("Worry not, we never store your data.")
+                                .font(.system(size: 13, weight: .regular))
+                                .foregroundColor(palette.completedTextColor)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            if calendarManager.permissionDenied {
+                                calendarManager.openCalendarSettings()
+                            } else {
+                                calendarManager.requestPermission()
+                            }
+                        }
+                    } else {
+                        ScrollView(.vertical, showsIndicators: false) {
+                            LazyVStack(spacing: 0) {
+                                if calendarManager.eventsForSelectedDate.isEmpty {
+                                    Text("No scheduled events")
+                                        .font(.system(size: 13, weight: .regular))
+                                        .foregroundColor(palette.placeholderColor)
+                                        .frame(maxWidth: .infinity, alignment: .center)
+                                        .padding(.top, 28)
+                                } else {
+                                    ForEach(Array(calendarManager.eventsForSelectedDate.enumerated()), id: \.element.id) { index, event in
+                                        eventRow(event, palette: palette)
+
+                                        if index < calendarManager.eventsForSelectedDate.count - 1 {
+                                            Rectangle()
+                                                .fill(palette.divider)
+                                                .frame(height: 1)
+                                        }
+                                    }
+                                }
+                            }
+                            .padding(.top, 8)
+                        }
+                    }
+                }
+                .padding(.top, appState.activeTopInset)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                // Top-Right Utility Controls: Target ◎ + Optional Orange Sync Pill (Figma 78:1291 & 78:1643/1709)
+                HStack(spacing: 4) {
+                    Button(action: {
+                        let today = calendarManager.todayDate
+                        let weekStart = calendarManager.startOfWeek(for: today)
+                        withAnimation(.easeInOut(duration: 0.22)) {
+                            calendarManager.selectDate(today)
+                            scrollProxy.scrollTo(weekStart, anchor: .leading)
+                        }
+                    }) {
+                        TasklyIcon(
+                            "Controls/today",
+                            fallback: "scope",
+                            size: 20,
+                            isTemplate: true,
+                            preserveIntrinsicSize: true
                         )
-
-                    Spacer()
+                        .foregroundColor(
+                            isToday
+                                ? (isHoveringToday ? palette.textPrimary.opacity(0.75) : palette.textPrimary)
+                                : palette.accent
+                        )
+                        .frame(width: 24, height: 24)
+                        .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .onHover { hovering in
+                        isHoveringToday = hovering
+                    }
+                    .help("Go to today's date")
 
                     if !calendarManager.hasPermission {
                         Button(action: {
-                            calendarManager.requestPermission()
+                            if calendarManager.permissionDenied {
+                                calendarManager.openCalendarSettings()
+                            } else {
+                                calendarManager.requestPermission()
+                            }
                         }) {
                             Text("Sync")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundColor(NotchTheme.orange)
-                                .underline()
-                                .padding(.trailing, 2)
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    // Target icon button ◎ to jump & scroll back to today's date
-                    Button(action: {
-                        let today = calendarManager.todayDate
-                        withAnimation(.easeInOut(duration: 0.22)) {
-                            calendarManager.selectDate(today)
-                            scrollProxy.scrollTo(today, anchor: .leading)
-                        }
-                    }) {
-                        ZStack {
-                            Circle()
-                                .stroke(isToday ? palette.textTertiary : NotchTheme.orange, lineWidth: 1.3)
-                                .frame(width: 14, height: 14)
-                            Circle()
-                                .stroke(isToday ? palette.textTertiary : NotchTheme.orange, lineWidth: 1.3)
-                                .frame(width: 6, height: 6)
-                        }
-                        .frame(width: 26, height: 20)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help("Go to today's date")
-                }
-                .padding(.horizontal, 16)
-
-                // Date Picker Strip (Dates ONLY — no month label inside tiles; scrollable -3m to +6m)
-                HStack(spacing: 2) {
-                    // Chevron Left: Previous Week (up to 3 months back)
-                    Button(action: {
-                        let target = calendarManager.goToPreviousWeek()
-                        withAnimation(.easeInOut(duration: 0.22)) {
-                            scrollProxy.scrollTo(target, anchor: .leading)
-                        }
-                    }) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(calendarManager.canGoPreviousWeek ? palette.textPrimary : palette.textTertiary.opacity(0.4))
-                            .frame(width: 24, height: 32)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!calendarManager.canGoPreviousWeek)
-                    .help("Previous Week")
-
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(spacing: 3) {
-                            ForEach(calendarManager.weekDays) { day in
-                                let isSelected = Calendar.current.isDate(day.date, inSameDayAs: calendarManager.selectedDate)
-
-                                VStack(spacing: 2) {
-                                    Text("\(day.dayNumber)")
-                                        .font(.system(size: 14, weight: isSelected ? .bold : .medium))
-                                        .foregroundColor(
-                                            day.isWeekend ? NotchTheme.weekendRed : palette.textPrimary
-                                        )
-
-                                    HStack(spacing: 2) {
-                                        ForEach(0..<min(3, max(1, day.eventCount)), id: \.self) { _ in
-                                            Circle()
-                                                .fill(palette.textSecondary)
-                                                .frame(width: 2.5, height: 2.5)
-                                        }
-                                    }
-                                    .frame(height: 4)
-                                    .opacity(day.hasEvents ? 1.0 : 0.0)
-                                }
-                                .frame(width: 55, height: 32)
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(palette.accentForeground)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .frame(height: 24)
                                 .background(
-                                    Group {
-                                        if isSelected {
-                                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                                .fill(palette.activePillHighlight)
+                                    ZStack {
+                                        Capsule()
+                                            .fill(palette.accent)
+                                        if isHoveringSync {
+                                            Capsule()
+                                                .fill(NotchTheme.primaryHoverOverlay)
                                         }
                                     }
                                 )
-                                .contentShape(Rectangle())
-                                .id(day.id)
-                                .onTapGesture {
-                                    withAnimation(.easeInOut(duration: 0.15)) {
-                                        calendarManager.selectDate(day.date)
-                                    }
-                                }
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .onHover { hovering in
+                            withAnimation(.easeInOut(duration: 0.12)) {
+                                isHoveringSync = hovering
                             }
                         }
-                        .padding(.horizontal, 2)
-                    }
-                    .frame(height: 34)
-
-                    // Chevron Right: Next Week (up to 6 months ahead)
-                    Button(action: {
-                        let target = calendarManager.goToNextWeek()
-                        withAnimation(.easeInOut(duration: 0.22)) {
-                            scrollProxy.scrollTo(target, anchor: .leading)
-                        }
-                    }) {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(calendarManager.canGoNextWeek ? palette.textPrimary : palette.textTertiary.opacity(0.4))
-                            .frame(width: 24, height: 32)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!calendarManager.canGoNextWeek)
-                    .help("Next Week")
-                }
-                .padding(.horizontal, 8)
-
-                // Selected Date Subheader
-                Text(formattedDateSubheader)
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundColor(palette.textSecondary)
-                    .padding(.horizontal, 16)
-
-                // Events List with Slim Scrollbar Indicator
-                ZStack(alignment: .trailing) {
-                    ScrollView(.vertical, showsIndicators: true) {
-                        LazyVStack(spacing: 0) {
-                            if calendarManager.eventsForSelectedDate.isEmpty {
-                                Text("No scheduled events")
-                                    .font(.system(size: 13, weight: .regular))
-                                    .foregroundColor(palette.textTertiary)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .padding(.vertical, 14)
-                            } else {
-                                ForEach(calendarManager.eventsForSelectedDate) { event in
-                                    eventRow(event, palette: palette)
-
-                                    Divider()
-                                        .background(palette.divider)
-                                        .padding(.horizontal, 16)
-                                }
-                            }
-                        }
-                    }
-                    .scrollIndicators(.visible)
-
-                    if calendarManager.eventsForSelectedDate.count > 2 {
-                        Capsule()
-                            .fill(palette.isLight ? Color.black.opacity(0.25) : Color.white.opacity(0.35))
-                            .frame(width: 3.5, height: 48)
-                            .padding(.trailing, 4)
-                            .allowsHitTesting(false)
+                        .help(calendarManager.permissionDenied ? "Open Calendar Privacy Settings" : "Sync Apple Calendar")
                     }
                 }
+                .padding(.top, 5)
+                .padding(.trailing, 5)
             }
             .onAppear {
-                // Start scrolled directly at the selected date (Today by default), while allowing -3 months scroll back
+                let weekStart = calendarManager.startOfWeek(for: calendarManager.selectedDate)
                 DispatchQueue.main.async {
-                    scrollProxy.scrollTo(calendarManager.selectedDate, anchor: .leading)
+                    scrollProxy.scrollTo(weekStart, anchor: .leading)
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder
     private func eventRow(_ event: CalendarEventItem, palette: ThemePalette) -> some View {
-        HStack(spacing: 12) {
-            Text(event.startTimeFormatted)
-                .font(.system(size: 13.5, weight: .bold))
-                .foregroundColor(NotchTheme.orange)
-                .frame(width: 48, alignment: .leading)
-
-            Text(event.title)
-                .font(.system(size: 13.5, weight: .medium))
-                .foregroundColor(palette.textPrimary)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Text(event.durationFormatted)
-                .font(.system(size: 12.5, weight: .regular))
-                .foregroundColor(palette.textSecondary)
-        }
-        .padding(.vertical, 5)
-        .padding(.horizontal, 16)
-        .contentShape(Rectangle())
-        .onTapGesture {
+        Button {
             calendarManager.openAppleCalendar(for: event)
+        } label: {
+            HStack(spacing: 16) {
+                Text(event.startTimeFormatted)
+                    .font(.system(size: 13, weight: .regular))
+                    .monospacedDigit()
+                    .foregroundColor(palette.accent)
+                    .frame(width: 48, alignment: .leading)
+
+                Text(event.title)
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundColor(palette.textPrimary)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text(event.durationFormatted)
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundColor(palette.placeholderColor)
+                    .frame(width: 56, alignment: .trailing)
+            }
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 }

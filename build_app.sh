@@ -7,6 +7,7 @@ swift build -c release
 echo "📦 Creating Taskly.app bundle..."
 mkdir -p Taskly.app/Contents/MacOS Taskly.app/Contents/Resources
 cp .build/release/Taskly Taskly.app/Contents/MacOS/Taskly
+strip -x Taskly.app/Contents/MacOS/Taskly
 cp Resources/Info.plist Taskly.app/Contents/Info.plist
 chmod +x Taskly.app/Contents/MacOS/Taskly
 
@@ -14,6 +15,7 @@ chmod +x Taskly.app/Contents/MacOS/Taskly
 if [ -d "Icons" ]; then
     rm -rf Taskly.app/Contents/Resources/Icons
     cp -R Icons Taskly.app/Contents/Resources/Icons
+    find Taskly.app/Contents/Resources/Icons \( -name ".gitkeep" -o -name "README.md" \) -delete
 
     # Auto-compile Icons/AppIcon/AppIcon.png (1024x1024) into AppIcon.icns if provided
     if [ -f "Icons/AppIcon/AppIcon.png" ]; then

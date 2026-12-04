@@ -11,47 +11,62 @@ public struct NotesView: View {
         let palette = ThemePalette.palette(for: appState.theme)
         let canCopy = appState.allowCopyPasteItems && !appState.noteText.isEmpty
 
-        ZStack(alignment: .bottomTrailing) {
-            VStack(spacing: 0) {
-                NativeNotesTextEditor(
-                    text: Binding(
-                        get: { appState.noteText },
-                        set: { appState.updateNoteText($0) }
-                    ),
-                    placeholder: "Just type here...",
-                    theme: appState.theme,
-                    allowCopyPaste: appState.allowCopyPasteItems
-                )
-                .padding(.horizontal, 16)
-                .padding(.top, 2)
-                .padding(.bottom, 6)
-            }
+        ZStack(alignment: .topTrailing) {
+            // Main Editable Scratchpad Area (Figma Content 75:2247: left 16pt, top 33pt, right scrollbar 5pt)
+            NativeNotesTextEditor(
+                text: Binding(
+                    get: { appState.noteText },
+                    set: { appState.updateNoteText($0) }
+                ),
+                placeholder: "Just type here...",
+                theme: appState.theme,
+                allowCopyPaste: appState.allowCopyPasteItems
+            )
+            .padding(.top, appState.activeTopInset)
+            .padding(.leading, 11) // 11pt + 5pt lineFragmentPadding = 16pt exact text alignment
+            .padding(.trailing, 5)
+            .padding(.bottom, 12)
 
-            // Floating Copy Pill Button (copies as unformatted plain text)
+            // Top-Right Copy Pill Button (Figma 75:2258: top 5pt, right 5pt, h 24pt, #2A2A2A)
             Button(action: {
                 copyNotes()
             }) {
-                HStack(spacing: 5) {
-                    Image(systemName: didCopyRecently ? "checkmark" : "square.on.square")
-                        .font(.system(size: 11, weight: .medium))
+                HStack(spacing: 4) {
+                    if didCopyRecently {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 11, weight: .semibold))
+                            .frame(width: 20, height: 20)
+                    } else {
+                        TasklyIcon(
+                            "Controls/copy",
+                            fallback: "square.on.square",
+                            size: 20,
+                            isTemplate: true,
+                            preserveIntrinsicSize: true
+                        )
+                    }
+
                     Text(didCopyRecently ? "Copied" : "Copy")
-                        .font(.system(size: 12, weight: .regular))
+                        .font(.system(size: 13, weight: .medium))
                 }
-                .foregroundColor(canCopy ? palette.textPrimary : palette.textTertiary)
-                .padding(.horizontal, 11)
-                .padding(.vertical, 5)
+                .foregroundColor(canCopy ? palette.textPrimary : palette.placeholderColor)
+                .padding(.leading, 6)
+                .padding(.trailing, 8)
+                .padding(.vertical, 2)
+                .frame(height: 24)
                 .background(
                     Capsule()
-                        .fill(palette.surfaceHighlight)
+                        .fill(palette.activePillHighlight)
                 )
+                .contentShape(Capsule())
             }
             .buttonStyle(.plain)
             .disabled(!canCopy)
-            .contentShape(Rectangle())
-            .padding(.trailing, 16)
-            .padding(.bottom, 6)
+            .padding(.top, 5)
+            .padding(.trailing, 5)
             .help(appState.allowCopyPasteItems ? "Copy notes as plain text" : "Copy/Paste disabled in Settings")
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func copyNotes() {
@@ -97,6 +112,8 @@ private struct NativeNotesTextEditor: NSViewRepresentable {
         scrollView.scrollerStyle = .overlay
         let scroller = SlimScroller()
         scroller.knobColor = palette.nsScrollerColor
+        scroller.trackColor = palette.nsScrollerTrackColor
+        scroller.isHidden = true
         scrollView.verticalScroller = scroller
 
         let contentSize = scrollView.contentSize
@@ -127,14 +144,13 @@ private struct NativeNotesTextEditor: NSViewRepresentable {
         textView.baseFont = NSFont.systemFont(ofSize: 15, weight: .regular)
         textView.font = textView.baseFont
         textView.primaryTextColor = palette.nsTextColor
-        textView.listMarkerColor = palette.isLight ? NSColor(white: 0.48, alpha: 1.0) : NSColor(white: 0.52, alpha: 1.0)
-        textView.subtleSymbolColor = palette.isLight ? NSColor(white: 0.56, alpha: 1.0) : NSColor(white: 0.45, alpha: 1.0)
-        textView.resultColor = palette.isLight
-            ? NSColor(red: 0.17, green: 0.39, blue: 0.87, alpha: 1.0) // #2B63DE
-            : NSColor(red: 0.31, green: 0.53, blue: 1.00, alpha: 1.0) // #4F87FF
+        textView.listMarkerColor = palette.isLight ? NSColor(white: 0.40, alpha: 1.0) : NSColor(white: 1.0, alpha: 0.80)
+        textView.subtleSymbolColor = palette.nsTextColor
+        textView.operatorAccentColor = palette.nsMathHighlightColor
+        textView.resultColor = palette.nsMathHighlightColor
         textView.textColor = palette.nsTextColor
         textView.insertionPointColor = palette.nsTextColor
-        textView.textContainerInset = NSSize(width: 0, height: 4)
+        textView.textContainerInset = NSSize(width: 0, height: 0)
         textView.placeholderString = placeholder
         textView.placeholderColor = palette.nsPlaceholderColor
         textView.allowCopyPaste = allowCopyPaste
@@ -142,9 +158,11 @@ private struct NativeNotesTextEditor: NSViewRepresentable {
 
         scrollView.documentView = textView
         context.coordinator.textView = textView
+        context.coordinator.scrollView = scrollView
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
             textView.window?.makeFirstResponder(textView)
+            context.coordinator.updateScrollerVisibility()
         }
 
         return scrollView
@@ -154,16 +172,16 @@ private struct NativeNotesTextEditor: NSViewRepresentable {
         let palette = ThemePalette.palette(for: theme)
         if let scroller = nsView.verticalScroller as? SlimScroller {
             scroller.knobColor = palette.nsScrollerColor
+            scroller.trackColor = palette.nsScrollerTrackColor
             scroller.needsDisplay = true
         }
         guard let textView = nsView.documentView as? PlaceholderTextView else { return }
         let themeChanged = textView.primaryTextColor != palette.nsTextColor
         textView.primaryTextColor = palette.nsTextColor
-        textView.listMarkerColor = palette.isLight ? NSColor(white: 0.48, alpha: 1.0) : NSColor(white: 0.52, alpha: 1.0)
-        textView.subtleSymbolColor = palette.isLight ? NSColor(white: 0.56, alpha: 1.0) : NSColor(white: 0.45, alpha: 1.0)
-        textView.resultColor = palette.isLight
-            ? NSColor(red: 0.17, green: 0.39, blue: 0.87, alpha: 1.0) // #2B63DE
-            : NSColor(red: 0.31, green: 0.53, blue: 1.00, alpha: 1.0) // #4F87FF
+        textView.listMarkerColor = palette.isLight ? NSColor(white: 0.40, alpha: 1.0) : NSColor(white: 1.0, alpha: 0.80)
+        textView.subtleSymbolColor = palette.nsTextColor
+        textView.operatorAccentColor = palette.nsMathHighlightColor
+        textView.resultColor = palette.nsMathHighlightColor
         textView.insertionPointColor = palette.nsTextColor
         textView.placeholderColor = palette.nsPlaceholderColor
         textView.placeholderString = placeholder
@@ -175,12 +193,14 @@ private struct NativeNotesTextEditor: NSViewRepresentable {
         } else if themeChanged {
             textView.recomputeMathAndStyle()
         }
+        context.coordinator.updateScrollerVisibility()
         textView.needsDisplay = true
     }
 
     class Coordinator: NSObject, NSTextViewDelegate {
         var parent: NativeNotesTextEditor
         weak var textView: PlaceholderTextView?
+        weak var scrollView: NSScrollView?
 
         init(_ parent: NativeNotesTextEditor) {
             self.parent = parent
@@ -190,44 +210,76 @@ private struct NativeNotesTextEditor: NSViewRepresentable {
             guard let textView = textView else { return }
             self.parent.text = textView.string
             textView.recomputeMathAndStyle()
+            updateScrollerVisibility()
             textView.needsDisplay = true
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
             textView?.syncTypingAttributes()
         }
+
+        func updateScrollerVisibility() {
+            guard let textView = textView,
+                  let scrollView = scrollView,
+                  let layoutManager = textView.layoutManager,
+                  let textContainer = textView.textContainer else { return }
+            layoutManager.ensureLayout(for: textContainer)
+            let usedHeight = layoutManager.usedRect(for: textContainer).height + (textView.textContainerInset.height * 2)
+            let visibleHeight = scrollView.contentView.bounds.height
+            let hasOverflow = visibleHeight > 0 && usedHeight > visibleHeight + 2
+            scrollView.verticalScroller?.isHidden = !hasOverflow
+            scrollView.verticalScroller?.needsDisplay = true
+        }
     }
 }
 
-// MARK: - Slim Custom Scroller
+// MARK: - Custom Figma 6pt Capsule Scroller (Track #262626 + Thumb #6D6D6D)
 private final class SlimScroller: NSScroller {
-    var knobColor: NSColor = NSColor(white: 1.0, alpha: 0.38)
+    var knobColor: NSColor = NSColor(red: 109.0 / 255.0, green: 109.0 / 255.0, blue: 109.0 / 255.0, alpha: 1.0)
+    var trackColor: NSColor = NSColor(red: 38.0 / 255.0, green: 38.0 / 255.0, blue: 38.0 / 255.0, alpha: 1.0)
 
     override class var isCompatibleWithOverlayScrollers: Bool { true }
 
-    override func drawKnob() {
-        let knobRect = rect(for: .knob)
-        let slimRect = NSRect(
-            x: bounds.maxX - 5,
-            y: knobRect.minY,
-            width: 3.5,
-            height: max(30, knobRect.height)
+    override func drawKnobSlot(in slotRect: NSRect, highlight flag: Bool) {
+        guard knobProportion < 0.995, bounds.height > 20 else { return }
+        let trackRect = NSRect(
+            x: bounds.maxX - 6,
+            y: bounds.minY + 8,
+            width: 6,
+            height: max(24, bounds.height - 16)
         )
-        let path = NSBezierPath(roundedRect: slimRect, xRadius: 1.75, yRadius: 1.75)
-        knobColor.setFill()
+        let path = NSBezierPath(roundedRect: trackRect, xRadius: 3, yRadius: 3)
+        trackColor.setFill()
         path.fill()
     }
 
-    override func drawKnobSlot(in slotRect: NSRect, highlight flag: Bool) {}
+    override func drawKnob() {
+        guard knobProportion < 0.995 else { return }
+        let knobRect = rect(for: .knob)
+        let trackTop = bounds.minY + 8
+        let trackBottom = max(trackTop + 24, bounds.maxY - 8)
+        let clampedY = max(trackTop, min(trackBottom - 26, knobRect.minY))
+        let clampedH = min(trackBottom - clampedY, max(26, knobRect.height))
+        let slimRect = NSRect(
+            x: bounds.maxX - 6,
+            y: clampedY,
+            width: 6,
+            height: clampedH
+        )
+        let path = NSBezierPath(roundedRect: slimRect, xRadius: 3, yRadius: 3)
+        knobColor.setFill()
+        path.fill()
+    }
 }
 
-// MARK: - PlaceholderTextView with Smart Lists, Gray Markers, Indentation, Orange Math Symbols & Plain-Text Copy
+// MARK: - PlaceholderTextView with Smart Lists, Indentation, #2CFF76 Math Highlight & Plain-Text Copy
 private final class PlaceholderTextView: NSTextView {
     var baseFont: NSFont = NSFont.systemFont(ofSize: 15, weight: .regular)
     var primaryTextColor: NSColor = .white
-    var listMarkerColor: NSColor = NSColor(white: 0.52, alpha: 1.0)
-    var subtleSymbolColor: NSColor = NSColor(white: 0.45, alpha: 1.0)
-    var resultColor: NSColor = NSColor(red: 0.31, green: 0.53, blue: 1.00, alpha: 1.0)
+    var listMarkerColor: NSColor = NSColor(white: 1.0, alpha: 0.80)
+    var subtleSymbolColor: NSColor = .white
+    var operatorAccentColor: NSColor = NSColor(red: 44.0 / 255.0, green: 255.0 / 255.0, blue: 118.0 / 255.0, alpha: 1.0) // #2CFF76
+    var resultColor: NSColor = NSColor(red: 44.0 / 255.0, green: 255.0 / 255.0, blue: 118.0 / 255.0, alpha: 1.0) // #2CFF76
     var placeholderString: String = "" {
         didSet { needsDisplay = true }
     }
@@ -237,7 +289,6 @@ private final class PlaceholderTextView: NSTextView {
     var allowCopyPaste: Bool = true
 
     private var lineEvaluations: [NoteLineEvaluation] = []
-    private let operatorAccentColor = NSColor(red: 1.0, green: 0.54, blue: 0.17, alpha: 1.0) // #FF8A2B
 
     private static let bulletRegex = try? NSRegularExpression(pattern: #"^([ \t]*)(•) "#)
     private static let numberedRegex = try? NSRegularExpression(pattern: #"^([ \t]*)(\d+\.) "#)
@@ -252,7 +303,7 @@ private final class PlaceholderTextView: NSTextView {
 
     private func defaultParagraphStyle() -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
-        style.lineSpacing = 3
+        style.lineSpacing = 3.5
         style.firstLineHeadIndent = 0
         style.headIndent = 0
         return style
@@ -260,9 +311,9 @@ private final class PlaceholderTextView: NSTextView {
 
     private func listParagraphStyle(isNumbered: Bool) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
-        style.lineSpacing = 3
-        style.firstLineHeadIndent = 10
-        style.headIndent = isNumbered ? 28 : 22
+        style.lineSpacing = 3.5
+        style.firstLineHeadIndent = 8
+        style.headIndent = isNumbered ? 29 : 22
         return style
     }
 
@@ -289,8 +340,7 @@ private final class PlaceholderTextView: NSTextView {
         ]
     }
 
-    /// Styles list markers in gray with indentation, and math symbols on calculating lines in orange.
-    /// Does not modify characters, so undo history and cursor stay completely intact.
+    /// Styles list markers with subtle secondary tint + indentation, and math operators on calculating lines in #2CFF76.
     private func applyVisualStyling() {
         guard let storage = textStorage else { return }
         let fullLength = storage.length
@@ -309,7 +359,7 @@ private final class PlaceholderTextView: NSTextView {
             .paragraphStyle: defaultParagraphStyle()
         ], range: fullRange)
 
-        // 2. Style bullet & numbered list markers (gray marker ONLY + subtle indentation)
+        // 2. Style bullet & numbered list markers
         let bulletStyle = listParagraphStyle(isNumbered: false)
         let numberedStyle = listParagraphStyle(isNumbered: true)
 
@@ -336,13 +386,12 @@ private final class PlaceholderTextView: NSTextView {
             if lineRange.length == 0 { break }
         }
 
-        // 3. Highlight math symbols in warm orange on actively calculating lines
+        // 3. Highlight math operators in Figma green (#2CFF76) on actively calculating lines
         for eval in lineEvaluations {
             guard eval.lineRange.length > 0, NSMaxRange(eval.lineRange) <= fullLength else { continue }
             let start = eval.lineRange.location
             let end = NSMaxRange(eval.lineRange)
 
-            // Skip optional list prefix so e.g. "1." dot isn't touched
             var scanStart = start
             let lineStr = nsText.substring(with: eval.lineRange)
             let localRange = NSRange(location: 0, length: (lineStr as NSString).length)
@@ -369,7 +418,7 @@ private final class PlaceholderTextView: NSTextView {
         }
     }
 
-    // MARK: - Always Copy / Cut as Unformatted Plain Text (zero RTF, zero colors/indentation)
+    // MARK: - Always Copy / Cut as Unformatted Plain Text
     override func copy(_ sender: Any?) {
         guard allowCopyPaste else { return }
         let sel = selectedRange()
@@ -415,7 +464,6 @@ private final class PlaceholderTextView: NSTextView {
                     let prefixRange = NSRange(location: lineRange.location, length: prefixLen)
                     let prefix = nsText.substring(with: prefixRange)
 
-                    // Trigger 1: "-" + space -> "• " bullet list
                     if let dashMatch = prefix.range(of: #"^([ \t]*)-$"#, options: .regularExpression) {
                         let indent = String(prefix[dashMatch].dropLast())
                         let replacement = "\(indent)• "
@@ -426,7 +474,6 @@ private final class PlaceholderTextView: NSTextView {
                         }
                     }
 
-                    // Trigger 2: "1." (or "<N>.") + space -> numbered list item
                     if let numMatch = prefix.range(of: #"^([ \t]*)(\d+)\.$"#, options: .regularExpression) {
                         let clean = String(prefix[numMatch])
                         let replacement = "\(clean) "
@@ -453,7 +500,6 @@ private final class PlaceholderTextView: NSTextView {
             let fullLineRaw = nsText.substring(with: lineRange)
             let fullLineTrimmedNewline = fullLineRaw.trimmingCharacters(in: CharacterSet.newlines)
 
-            // 1. Bullet list continuation ("• ")
             if let bulletRegex = try? NSRegularExpression(pattern: #"^([ \t]*)• (.*)$"#),
                let match = bulletRegex.firstMatch(in: lineBeforeCursor, range: NSRange(location: 0, length: (lineBeforeCursor as NSString).length)) {
                 let nsLine = lineBeforeCursor as NSString
@@ -479,7 +525,6 @@ private final class PlaceholderTextView: NSTextView {
                 }
             }
 
-            // 2. Numbered list continuation ("1. " -> "2. ", etc.)
             if let numRegex = try? NSRegularExpression(pattern: #"^([ \t]*)(\d+)\. (.*)$"#),
                let match = numRegex.firstMatch(in: lineBeforeCursor, range: NSRange(location: 0, length: (lineBeforeCursor as NSString).length)) {
                 let nsLine = lineBeforeCursor as NSString
@@ -531,7 +576,7 @@ private final class PlaceholderTextView: NSTextView {
         super.deleteBackward(sender)
     }
 
-    // MARK: - Keyboard Shortcuts (⌘A, ⌘C plain text, ⌘V plain text, ⌘X plain text, ⌘Z)
+    // MARK: - Keyboard Shortcuts
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         guard event.type == .keyDown else {
             return super.performKeyEquivalent(with: event)
@@ -574,11 +619,10 @@ private final class PlaceholderTextView: NSTextView {
         return super.performKeyEquivalent(with: event)
     }
 
-    // MARK: - Drawing Placeholder + Live Inline Calculation Results
+    // MARK: - Drawing Placeholder + Live Inline Calculation Results (#2CFF76)
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
 
-        // 1. Placeholder
         if string.isEmpty && !placeholderString.isEmpty {
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: baseFont,
@@ -596,14 +640,13 @@ private final class PlaceholderTextView: NSTextView {
             return
         }
 
-        // 2. Live inline calculation results & "total" sum drawn neatly in warm orange right after each matching line
         guard !lineEvaluations.isEmpty,
               let layoutManager = self.layoutManager,
               let textContainer = self.textContainer else { return }
 
         let origin = textContainerOrigin
-        let resultFont = NSFont.monospacedDigitSystemFont(ofSize: baseFont.pointSize, weight: .medium)
-        let totalFont = NSFont.monospacedDigitSystemFont(ofSize: baseFont.pointSize, weight: .semibold)
+        let resultFont = NSFont.monospacedDigitSystemFont(ofSize: baseFont.pointSize, weight: .regular)
+        let totalFont = NSFont.monospacedDigitSystemFont(ofSize: baseFont.pointSize, weight: .medium)
         let nsLength = (string as NSString).length
 
         for eval in lineEvaluations {
@@ -618,14 +661,13 @@ private final class PlaceholderTextView: NSTextView {
                 y: origin.y + charRect.minY
             )
 
-            // Draw results in crisp green (and subtle gray for the "=" prefix on "total = <sum>")
             let fontToUse = eval.isTotal ? totalFont : resultFont
-            if eval.isTotal && eval.displayText.hasPrefix(" = ") {
+            if eval.displayText.hasPrefix(" = ") {
                 let eqPart = " = " as NSString
                 let numPart = String(eval.displayText.dropFirst(3)) as NSString
                 let eqAttrs: [NSAttributedString.Key: Any] = [
                     .font: fontToUse,
-                    .foregroundColor: subtleSymbolColor
+                    .foregroundColor: primaryTextColor
                 ]
                 let numAttrs: [NSAttributedString.Key: Any] = [
                     .font: fontToUse,

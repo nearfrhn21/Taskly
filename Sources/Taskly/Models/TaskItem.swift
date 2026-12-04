@@ -34,7 +34,11 @@ public enum NotchTab: Int, CaseIterable, Identifiable, Codable {
 public enum AppTheme: String, CaseIterable, Identifiable, Codable {
     case dark = "dark"
     case light = "light"
-    case liquidGlass = "liquid_glass"
+    case batman = "batman"
+    case jujutsuKaisen = "jujutsu_kaisen"
+    case spiderVerse = "spider_verse"
+    case barbie = "barbie"
+    case tulip = "tulip"
 
     public var id: String { rawValue }
 
@@ -42,7 +46,11 @@ public enum AppTheme: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .dark: return "Dark"
         case .light: return "Light"
-        case .liquidGlass: return "Liquid Glass"
+        case .batman: return "Batman"
+        case .jujutsuKaisen: return "Jujutsu Kaisen"
+        case .spiderVerse: return "Spider-Verse"
+        case .barbie: return "Barbie"
+        case .tulip: return "Tulip"
         }
     }
 
@@ -54,8 +62,16 @@ public enum AppTheme: String, CaseIterable, Identifiable, Codable {
             self = .dark
         case "light":
             self = .light
-        case "liquid_glass", "dark_frosted":
-            self = .liquidGlass
+        case "batman", "gotham":
+            self = .batman
+        case "jujutsu_kaisen", "jjk":
+            self = .jujutsuKaisen
+        case "spider_verse", "spiderverse":
+            self = .spiderVerse
+        case "barbie":
+            self = .barbie
+        case "tulip", "tulip_flower":
+            self = .tulip
         default:
             self = .dark
         }

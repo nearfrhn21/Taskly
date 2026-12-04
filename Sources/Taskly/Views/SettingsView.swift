@@ -1,8 +1,23 @@
 import SwiftUI
+import AppKit
 
 public struct SettingsView: View {
     @EnvironmentObject var appState: AppState
+    @EnvironmentObject var calendarManager: CalendarManager
     public var onClose: (() -> Void)?
+
+    @State private var isThemeMenuOpen: Bool = false
+    @State private var hoveredThemeOption: AppTheme?
+    @State private var isHoveringThemeButton: Bool = false
+    @State private var isConfirmingUnsync: Bool = false
+    @State private var isConfirmingClearData: Bool = false
+    @State private var didClearDataRecently: Bool = false
+
+    @State private var isHoveringUnsync: Bool = false
+    @State private var isHoveringSync: Bool = false
+    @State private var isHoveringClearData: Bool = false
+    @State private var isHoveringQuit: Bool = false
+    @State private var isHoveringClose: Bool = false
 
     public init(onClose: (() -> Void)? = nil) {
         self.onClose = onClose
@@ -11,18 +26,46 @@ public struct SettingsView: View {
     public var body: some View {
         let palette = ThemePalette.palette(for: appState.theme)
 
-        VStack(spacing: 0) {
+        ZStack(alignment: .topTrailing) {
+            VStack(spacing: 0) {
             // Modal Title Bar (draggable via window background)
             HStack {
                 HStack(spacing: 8) {
-                    ZStack {
-                        Image(systemName: "hexagon")
-                            .font(.system(size: 14, weight: .semibold))
-                        Circle()
-                            .stroke(lineWidth: 1.3)
-                            .frame(width: 5, height: 5)
+                    switch palette.theme {
+                    case .batman:
+                        BatEmblemShape()
+                            .fill(palette.accent)
+                            .frame(width: 24, height: 11)
+                    case .jujutsuKaisen:
+                        JJKCrestShape()
+                            .stroke(palette.accent, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                            .frame(width: 18, height: 18)
+                    case .spiderVerse:
+                        ZStack {
+                            SpiderEmblemShape()
+                                .fill(NotchTheme.spiderCyan.opacity(0.65))
+                                .offset(x: -1, y: 0)
+                            SpiderEmblemShape()
+                                .fill(palette.accent)
+                        }
+                        .frame(width: 17, height: 19)
+                    case .barbie:
+                        BarbieBowEmblemShape()
+                            .fill(palette.accent)
+                            .frame(width: 20, height: 15)
+                    case .tulip:
+                        TulipEmblemShape()
+                            .fill(palette.accent)
+                            .frame(width: 17, height: 19)
+                    case .dark, .light:
+                        TasklyIcon(
+                            "Navigation/settings",
+                            fallback: "hexagon",
+                            size: 18,
+                            isTemplate: true
+                        )
+                        .foregroundColor(palette.accent)
                     }
-                    .foregroundColor(NotchTheme.orange)
 
                     Text("Settings")
                         .font(.system(size: 15, weight: .semibold))
@@ -36,23 +79,33 @@ public struct SettingsView: View {
                 }) {
                     ZStack {
                         Circle()
-                            .fill(palette.surfaceHighlight)
+                            .fill(isHoveringClose ? palette.activePillHighlight : palette.surfaceHighlight)
                             .frame(width: 24, height: 24)
-                        Image(systemName: "xmark")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundColor(palette.textSecondary)
+
+                        TasklyIcon(
+                            "Controls/close",
+                            fallback: "xmark",
+                            size: 15,
+                            isTemplate: true
+                        )
+                        .foregroundColor(isHoveringClose ? palette.textPrimary : palette.iconMuted)
                     }
                     .frame(width: 30, height: 30)
-                    .contentShape(Rectangle())
+                    .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
+                .onHover { hovering in
+                    isHoveringClose = hovering
+                }
                 .help("Close Settings (Esc)")
             }
             .padding(.horizontal, 18)
             .padding(.top, 14)
             .padding(.bottom, 10)
 
-            Divider().background(palette.divider)
+            Rectangle()
+                .fill(palette.divider)
+                .frame(height: 1)
 
             // Settings Content
             ScrollView(.vertical, showsIndicators: false) {
@@ -62,7 +115,7 @@ public struct SettingsView: View {
                         sectionHeader("APPEARANCE", palette: palette)
 
                         HStack(spacing: 10) {
-                            settingIcon("paintbrush", palette: palette)
+                            settingSystemIcon("paintpalette", palette: palette)
 
                             Text("Theme")
                                 .font(.system(size: 13, weight: .medium))
@@ -70,49 +123,44 @@ public struct SettingsView: View {
 
                             Spacer()
 
-                            // Scalable Theme Dropdown Menu
-                            Menu {
-                                ForEach(AppTheme.allCases) { themeOption in
-                                    Button(action: {
-                                        withAnimation(.easeInOut(duration: 0.15)) {
-                                            appState.theme = themeOption
-                                        }
-                                    }) {
-                                        HStack {
-                                            Text(themeOption.displayName)
-                                            if appState.theme == themeOption {
-                                                Image(systemName: "checkmark")
-                                            }
-                                        }
-                                    }
+                            Button(action: {
+                                withAnimation(.easeInOut(duration: 0.14)) {
+                                    isThemeMenuOpen.toggle()
                                 }
-                            } label: {
+                            }) {
                                 HStack(spacing: 6) {
-                                    Image(systemName: themeIconName(for: appState.theme))
-                                        .font(.system(size: 11, weight: .medium))
-                                        .foregroundColor(NotchTheme.orange)
+                                    themeOptionIcon(for: appState.theme, color: palette.accent)
 
                                     Text(appState.theme.displayName)
-                                        .font(.system(size: 12, weight: .medium))
+                                        .font(.system(size: 12.5, weight: .medium))
                                         .foregroundColor(palette.textPrimary)
 
-                                    Image(systemName: "chevron.up.chevron.down")
-                                        .font(.system(size: 9, weight: .semibold))
-                                        .foregroundColor(palette.textSecondary)
+                                    Image(systemName: isThemeMenuOpen ? "chevron.up" : "chevron.down")
+                                        .font(.system(size: 9.5, weight: .medium))
+                                        .foregroundColor(palette.iconMuted)
                                 }
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
                                 .background(
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                        .fill(palette.surfaceHighlight)
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                            .fill(palette.activePillHighlight)
+                                        if isHoveringThemeButton || isThemeMenuOpen {
+                                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                                .fill(NotchTheme.secondaryHoverOverlay.opacity(0.6))
+                                        }
+                                    }
                                 )
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                        .stroke(palette.divider, lineWidth: 0.8)
+                                        .stroke(isThemeMenuOpen ? palette.accent.opacity(0.75) : palette.cardBorder, lineWidth: 0.8)
                                 )
+                                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                             }
-                            .menuStyle(.borderlessButton)
-                            .fixedSize()
+                            .buttonStyle(.plain)
+                            .onHover { hovering in
+                                isHoveringThemeButton = hovering
+                            }
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
@@ -122,13 +170,14 @@ public struct SettingsView: View {
                         )
                     }
 
-                    // SOUNDS
+                    // SOUNDS (linear Figma SVG icons matching Tasks, Notes, Timer)
                     VStack(alignment: .leading, spacing: 8) {
                         sectionHeader("SOUNDS", palette: palette)
 
                         VStack(spacing: 0) {
-                            settingToggleRow(
-                                icon: "checkmark.square",
+                            settingSVGIconToggleRow(
+                                iconPath: "Navigation/task-active",
+                                fallback: "checkmark.circle",
                                 title: "Task marked as done",
                                 isOn: $appState.soundOnTaskComplete,
                                 palette: palette
@@ -136,10 +185,11 @@ public struct SettingsView: View {
                                 if enabled { SoundManager.shared.playTaskComplete() }
                             }
 
-                            Divider().background(palette.divider).padding(.horizontal, 12)
+                            rowDivider(palette: palette)
 
-                            settingToggleRow(
-                                icon: "doc.on.doc",
+                            settingSVGIconToggleRow(
+                                iconPath: "Controls/copy",
+                                fallback: "square.on.square",
                                 title: "Copying from notes",
                                 isOn: $appState.soundOnNotesCopy,
                                 palette: palette
@@ -147,10 +197,11 @@ public struct SettingsView: View {
                                 if enabled { SoundManager.shared.playNotesCopy() }
                             }
 
-                            Divider().background(palette.divider).padding(.horizontal, 12)
+                            rowDivider(palette: palette)
 
-                            settingToggleRow(
-                                icon: "bell",
+                            settingSVGIconToggleRow(
+                                iconPath: "Navigation/timer",
+                                fallback: "stopwatch",
                                 title: "Timer finished",
                                 isOn: $appState.soundOnTimerFinish,
                                 palette: palette
@@ -169,16 +220,16 @@ public struct SettingsView: View {
                         sectionHeader("GENERAL", palette: palette)
 
                         VStack(spacing: 0) {
-                            settingToggleRow(
+                            settingSystemIconToggleRow(
                                 icon: "doc.on.clipboard",
                                 title: "Allow copy & paste items",
                                 isOn: $appState.allowCopyPasteItems,
                                 palette: palette
                             )
 
-                            Divider().background(palette.divider).padding(.horizontal, 12)
+                            rowDivider(palette: palette)
 
-                            settingToggleRow(
+                            settingSystemIconToggleRow(
                                 icon: "power",
                                 title: "Open app at startup",
                                 isOn: $appState.launchAtLogin,
@@ -190,59 +241,409 @@ public struct SettingsView: View {
                                 .fill(palette.isLight ? Color.black.opacity(0.04) : Color.white.opacity(0.06))
                         )
                     }
+
+                    // DATA & PRIVACY (Calendar Unsync + Clear All Local Data)
+                    VStack(alignment: .leading, spacing: 8) {
+                        sectionHeader("DATA & PRIVACY", palette: palette)
+
+                        VStack(spacing: 0) {
+                            // Calendar Sync / Unsync Row
+                            HStack(spacing: 10) {
+                                settingSVGIcon("Navigation/calendar", fallback: "calendar", palette: palette)
+
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text("Calendar sync")
+                                        .font(.system(size: 13, weight: .regular))
+                                        .foregroundColor(palette.textPrimary)
+
+                                    Text(calendarManager.hasPermission ? "Connected to Apple Calendar" : "Not synced")
+                                        .font(.system(size: 11, weight: .regular))
+                                        .foregroundColor(palette.textTertiary)
+                                }
+
+                                Spacer()
+
+                                if calendarManager.hasPermission {
+                                    if isConfirmingUnsync {
+                                        HStack(spacing: 6) {
+                                            actionPill(
+                                                title: "Cancel",
+                                                isDestructive: false,
+                                                isPrimary: false,
+                                                isHovered: false,
+                                                palette: palette
+                                            ) {
+                                                withAnimation(.easeInOut(duration: 0.15)) {
+                                                    isConfirmingUnsync = false
+                                                }
+                                            }
+
+                                            actionPill(
+                                                title: "Unsync",
+                                                isDestructive: true,
+                                                isPrimary: false,
+                                                isHovered: false,
+                                                palette: palette
+                                            ) {
+                                                withAnimation(.easeInOut(duration: 0.15)) {
+                                                    calendarManager.unsyncCalendar()
+                                                    isConfirmingUnsync = false
+                                                }
+                                            }
+                                        }
+                                        .transition(.scale(scale: 0.94).combined(with: .opacity))
+                                    } else {
+                                        actionPill(
+                                            title: "Unsync",
+                                            isDestructive: false,
+                                            isPrimary: false,
+                                            isHovered: isHoveringUnsync,
+                                            palette: palette
+                                        ) {
+                                            withAnimation(.easeInOut(duration: 0.15)) {
+                                                isConfirmingUnsync = true
+                                                isConfirmingClearData = false
+                                            }
+                                        }
+                                        .onHover { hovering in
+                                            isHoveringUnsync = hovering
+                                        }
+                                        .help("Disconnect Apple Calendar from Taskly")
+                                    }
+                                } else {
+                                    actionPill(
+                                        title: calendarManager.permissionDenied ? "Privacy" : "Sync",
+                                        isDestructive: false,
+                                        isPrimary: true,
+                                        isHovered: isHoveringSync,
+                                        palette: palette
+                                    ) {
+                                        if calendarManager.permissionDenied {
+                                            calendarManager.openCalendarSettings()
+                                        } else {
+                                            calendarManager.requestPermission()
+                                        }
+                                    }
+                                    .onHover { hovering in
+                                        isHoveringSync = hovering
+                                    }
+                                    .help(calendarManager.permissionDenied ? "Open macOS Calendar Privacy Settings" : "Sync Apple Calendar")
+                                }
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+
+                            rowDivider(palette: palette)
+
+                            // Clear All Local Data Row
+                            HStack(spacing: 10) {
+                                settingSVGIcon(
+                                    isHoveringClearData ? "Controls/clear-hover" : "Controls/clear",
+                                    fallback: "trash",
+                                    palette: palette
+                                )
+
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text("Clear all data")
+                                        .font(.system(size: 13, weight: .regular))
+                                        .foregroundColor(palette.textPrimary)
+
+                                    Text("Tasks, notes, board & calendar sync")
+                                        .font(.system(size: 11, weight: .regular))
+                                        .foregroundColor(palette.textTertiary)
+                                }
+
+                                Spacer()
+
+                                if didClearDataRecently {
+                                    Text("Cleared")
+                                        .font(.system(size: 12, weight: .medium))
+                                        .foregroundColor(palette.accent)
+                                        .padding(.horizontal, 8)
+                                        .frame(height: 24)
+                                        .background(Capsule().fill(palette.accent.opacity(0.14)))
+                                        .transition(.opacity)
+                                } else if isConfirmingClearData {
+                                    HStack(spacing: 6) {
+                                        actionPill(
+                                            title: "Cancel",
+                                            isDestructive: false,
+                                            isPrimary: false,
+                                            isHovered: false,
+                                            palette: palette
+                                        ) {
+                                            withAnimation(.easeInOut(duration: 0.15)) {
+                                                isConfirmingClearData = false
+                                            }
+                                        }
+
+                                        actionPill(
+                                            title: "Clear",
+                                            isDestructive: true,
+                                            isPrimary: false,
+                                            isHovered: false,
+                                            palette: palette
+                                        ) {
+                                            performClearAllData()
+                                        }
+                                    }
+                                    .transition(.scale(scale: 0.94).combined(with: .opacity))
+                                } else {
+                                    actionPill(
+                                        title: "Clear",
+                                        isDestructive: false,
+                                        isPrimary: false,
+                                        isHovered: isHoveringClearData,
+                                        palette: palette
+                                    ) {
+                                        withAnimation(.easeInOut(duration: 0.15)) {
+                                            isConfirmingClearData = true
+                                            isConfirmingUnsync = false
+                                        }
+                                    }
+                                    .onHover { hovering in
+                                        isHoveringClearData = hovering
+                                    }
+                                    .help("Clear all local Taskly data")
+                                }
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                        }
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(palette.isLight ? Color.black.opacity(0.04) : Color.white.opacity(0.06))
+                        )
+                    }
                 }
-                .padding(18)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+            }
+            .contentShape(Rectangle())
+
+            Rectangle()
+                .fill(palette.divider)
+                .frame(height: 1)
+
+            // Bottom Footer: Quit Taskly
+            Button(action: {
+                NSApplication.shared.terminate(nil)
+            }) {
+                HStack(spacing: 8) {
+                    Image(systemName: "rectangle.portrait.and.arrow.right")
+                        .font(.system(size: 13, weight: .regular))
+                        .foregroundColor(NotchTheme.weekendRed)
+
+                    Text("Quit Taskly")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(NotchTheme.weekendRed)
+
+                    Spacer()
+
+                    Text("⌘Q")
+                        .font(.system(size: 11, weight: .regular))
+                        .foregroundColor(palette.textTertiary)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 11)
+                .background(
+                    isHoveringQuit
+                        ? NotchTheme.weekendRed.opacity(0.10)
+                        : Color.clear
+                )
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover { hovering in
+                withAnimation(.easeInOut(duration: 0.12)) {
+                    isHoveringQuit = hovering
+                }
+            }
+            }
+
+            // Floating Theme Dropdown Overlay (always above ScrollView & sections, tap-outside dismiss)
+            if isThemeMenuOpen {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation(.easeInOut(duration: 0.14)) {
+                            isThemeMenuOpen = false
+                        }
+                    }
+
+                VStack(spacing: 2) {
+                    ForEach(AppTheme.allCases) { themeOption in
+                        let isSelected = (appState.theme == themeOption)
+                        let isHovered = (hoveredThemeOption == themeOption)
+
+                        Button(action: {
+                            withAnimation(.easeInOut(duration: 0.15)) {
+                                appState.theme = themeOption
+                                isThemeMenuOpen = false
+                            }
+                            SoundManager.shared.playThemePreview(for: themeOption)
+                        }) {
+                            HStack(spacing: 8) {
+                                themeOptionIcon(for: themeOption, color: isSelected ? palette.accent : palette.iconMuted)
+                                    .frame(width: 18)
+
+                                Text(themeOption.displayName)
+                                    .font(.system(size: 12.5, weight: isSelected ? .medium : .regular))
+                                    .foregroundColor(palette.textPrimary)
+
+                                Spacer(minLength: 8)
+
+                                if isSelected {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 10.5, weight: .semibold))
+                                        .foregroundColor(palette.accent)
+                                }
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(isHovered ? palette.activePillHighlight : Color.clear)
+                            )
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .onHover { hovering in
+                            hoveredThemeOption = hovering ? themeOption : (hoveredThemeOption == themeOption ? nil : hoveredThemeOption)
+                        }
+                    }
+                }
+                .padding(4)
+                .frame(width: 174)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(
+                            palette.theme == .barbie
+                                ? Color(red: 1.00, green: 0.96, blue: 0.98)
+                                : (palette.theme == .tulip
+                                    ? Color(red: 0.992, green: 0.980, blue: 0.957)
+                                    : (palette.isLight ? Color(red: 0.98, green: 0.98, blue: 0.99) : Color(red: 0.11, green: 0.11, blue: 0.12)))
+                        )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(palette.cardBorder, lineWidth: 0.8)
+                )
+                .shadow(color: Color.black.opacity(palette.isLight ? 0.10 : 0.28), radius: 10, x: 0, y: 4)
+                .padding(.top, 126)
+                .padding(.trailing, 30)
+                .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .topTrailing)))
             }
         }
-        .frame(width: 400, height: 368)
+        .frame(width: 400, height: 476)
         .background(
             ZStack {
-                if palette.isLiquidGlass {
-                    LiquidGlassBackdrop()
-                    Rectangle().fill(.ultraThinMaterial).opacity(0.55)
-                    palette.panelBackground
-                    NotchTheme.liquidGlassSheen
-                } else {
-                    palette.panelBackground
+                // Always keep an opaque, hit-testable base so scrollWheel and clicks never fall through transparent NSPanel
+                palette.panelBackground
+
+                switch palette.theme {
+                case .batman:
+                    BatmanSettingsBackdrop()
+                case .jujutsuKaisen:
+                    JJKSettingsBackdrop()
+                case .spiderVerse:
+                    SpiderVerseSettingsBackdrop()
+                case .barbie:
+                    BarbieSettingsBackdrop()
+                case .tulip:
+                    TulipSettingsBackdrop()
+                case .dark, .light:
+                    EmptyView()
                 }
             }
         )
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(
-            Group {
-                if palette.isLiquidGlass {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(NotchTheme.liquidGlassBorder, lineWidth: 0.8)
-                } else {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(palette.borderColor, lineWidth: 0.75)
-                }
-            }
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(palette.borderColor, lineWidth: 0.75)
         )
-        .shadow(color: Color.black.opacity(palette.isLight ? 0.22 : 0.44), radius: 18, x: 0, y: 9)
-        .shadow(color: Color.black.opacity(palette.isLight ? 0.10 : 0.22), radius: 5, x: 0, y: 2)
+        .shadow(color: Color.black.opacity(palette.isLight ? 0.11 : 0.26), radius: 12, x: 0, y: 5)
         .padding(28)
+        .onDisappear {
+            isThemeMenuOpen = false
+            isConfirmingUnsync = false
+            isConfirmingClearData = false
+        }
     }
 
-    private func themeIconName(for theme: AppTheme) -> String {
-        switch theme {
-        case .dark: return "moon.fill"
-        case .light: return "sun.max.fill"
-        case .liquidGlass: return "sparkles"
+    private func performClearAllData() {
+        withAnimation(.easeInOut(duration: 0.15)) {
+            appState.clearAllLocalData()
+            isConfirmingClearData = false
+            didClearDataRecently = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+            withAnimation(.easeOut(duration: 0.2)) {
+                didClearDataRecently = false
+            }
         }
     }
 
     @ViewBuilder
-    private func settingIcon(_ systemName: String, palette: ThemePalette) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(palette.surfaceHighlight)
-                .frame(width: 24, height: 24)
-
-            Image(systemName: systemName)
-                .font(.system(size: 11.5, weight: .medium))
-                .foregroundColor(palette.textSecondary)
+    private func themeOptionIcon(for theme: AppTheme, color: Color) -> some View {
+        switch theme {
+        case .dark:
+            Image(systemName: "moon")
+                .font(.system(size: 12, weight: .regular))
+                .foregroundColor(color)
+        case .light:
+            Image(systemName: "sun.max")
+                .font(.system(size: 12, weight: .regular))
+                .foregroundColor(color)
+        case .batman:
+            BatEmblemShape()
+                .fill(color)
+                .frame(width: 18, height: 8.5)
+        case .jujutsuKaisen:
+            JJKCrestShape()
+                .stroke(color, style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
+                .frame(width: 13, height: 13)
+        case .spiderVerse:
+            SpiderEmblemShape()
+                .fill(color)
+                .frame(width: 13, height: 14)
+        case .barbie:
+            BarbieBowEmblemShape()
+                .fill(color)
+                .frame(width: 15, height: 11)
+        case .tulip:
+            TulipEmblemShape()
+                .fill(color)
+                .frame(width: 13, height: 14)
         }
+    }
+
+    @ViewBuilder
+    private func rowDivider(palette: ThemePalette) -> some View {
+        Rectangle()
+            .fill(palette.divider)
+            .frame(height: 1)
+            .padding(.horizontal, 12)
+    }
+
+    @ViewBuilder
+    private func settingSystemIcon(_ systemName: String, palette: ThemePalette) -> some View {
+        Image(systemName: systemName)
+            .font(.system(size: 14, weight: .regular))
+            .foregroundColor(palette.iconMuted)
+            .frame(width: 20, height: 20, alignment: .center)
+    }
+
+    @ViewBuilder
+    private func settingSVGIcon(_ path: String, fallback: String, palette: ThemePalette) -> some View {
+        TasklyIcon(
+            path,
+            fallback: fallback,
+            size: 16,
+            isTemplate: true
+        )
+        .foregroundColor(palette.iconMuted)
+        .frame(width: 20, height: 20, alignment: .center)
     }
 
     @ViewBuilder
@@ -255,7 +656,42 @@ public struct SettingsView: View {
     }
 
     @ViewBuilder
-    private func settingToggleRow(
+    private func actionPill(
+        title: String,
+        isDestructive: Bool,
+        isPrimary: Bool,
+        isHovered: Bool,
+        palette: ThemePalette,
+        action: @escaping () -> Void
+    ) -> some View {
+        let baseFill: Color = isDestructive
+            ? NotchTheme.weekendRed
+            : (isPrimary ? palette.accent : palette.activePillHighlight)
+        let textColor: Color = isDestructive
+            ? .white
+            : (isPrimary ? palette.accentForeground : palette.textPrimary)
+
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundColor(textColor)
+                .padding(.horizontal, 10)
+                .frame(height: 24)
+                .background(
+                    ZStack {
+                        Capsule().fill(baseFill)
+                        if isHovered {
+                            Capsule().fill((isDestructive || isPrimary) ? NotchTheme.primaryHoverOverlay : NotchTheme.secondaryHoverOverlay)
+                        }
+                    }
+                )
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func settingSystemIconToggleRow(
         icon: String,
         title: String,
         isOn: Binding<Bool>,
@@ -263,7 +699,7 @@ public struct SettingsView: View {
         onChange: ((Bool) -> Void)? = nil
     ) -> some View {
         HStack(spacing: 10) {
-            settingIcon(icon, palette: palette)
+            settingSystemIcon(icon, palette: palette)
 
             Text(title)
                 .font(.system(size: 13, weight: .regular))
@@ -271,27 +707,60 @@ public struct SettingsView: View {
 
             Spacer()
 
-            ZStack(alignment: isOn.wrappedValue ? .trailing : .leading) {
-                Capsule()
-                    .fill(isOn.wrappedValue ? NotchTheme.orange : palette.surfaceHighlight)
-                    .frame(width: 34, height: 18)
-
-                Circle()
-                    .fill(Color.white)
-                    .frame(width: 14, height: 14)
-                    .padding(2)
-                    .shadow(color: Color.black.opacity(0.2), radius: 1, x: 0, y: 1)
-            }
-            .frame(width: 40, height: 26)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                withAnimation(.spring(response: 0.22, dampingFraction: 0.78)) {
-                    isOn.wrappedValue.toggle()
-                }
-                onChange?(isOn.wrappedValue)
-            }
+            toggleControl(isOn: isOn, palette: palette, onChange: onChange)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
+    }
+
+    @ViewBuilder
+    private func settingSVGIconToggleRow(
+        iconPath: String,
+        fallback: String,
+        title: String,
+        isOn: Binding<Bool>,
+        palette: ThemePalette,
+        onChange: ((Bool) -> Void)? = nil
+    ) -> some View {
+        HStack(spacing: 10) {
+            settingSVGIcon(iconPath, fallback: fallback, palette: palette)
+
+            Text(title)
+                .font(.system(size: 13, weight: .regular))
+                .foregroundColor(palette.textPrimary)
+
+            Spacer()
+
+            toggleControl(isOn: isOn, palette: palette, onChange: onChange)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+
+    @ViewBuilder
+    private func toggleControl(
+        isOn: Binding<Bool>,
+        palette: ThemePalette,
+        onChange: ((Bool) -> Void)? = nil
+    ) -> some View {
+        ZStack(alignment: isOn.wrappedValue ? .trailing : .leading) {
+            Capsule()
+                .fill(isOn.wrappedValue ? palette.accent : palette.surfaceHighlight)
+                .frame(width: 34, height: 18)
+
+            Circle()
+                .fill(isOn.wrappedValue && palette.isBatman ? palette.accentForeground : Color.white)
+                .frame(width: 14, height: 14)
+                .padding(2)
+                .shadow(color: Color.black.opacity(0.2), radius: 1, x: 0, y: 1)
+        }
+        .frame(width: 40, height: 26)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            withAnimation(.spring(response: 0.22, dampingFraction: 0.78)) {
+                isOn.wrappedValue.toggle()
+            }
+            onChange?(isOn.wrappedValue)
+        }
     }
 }

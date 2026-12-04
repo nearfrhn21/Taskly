@@ -6,15 +6,10 @@ import UserNotifications
 public final class TimerManager: ObservableObject {
     public static let shared = TimerManager()
 
-    public let maxMinutes: Int = 240 // 4 hours
+    public let maxMinutes: Int = 24 * 60 // 24 hours max for custom input
 
-    @Published public var totalMinutes: Int = 30 {
-        didSet {
-            if !isRunning {
-                remainingSeconds = totalMinutes * 60
-            }
-        }
-    }
+    @Published public var totalSeconds: Int = 30 * 60
+    @Published public var totalMinutes: Int = 30
 
     @Published public var remainingSeconds: Int = 30 * 60
     @Published public var isRunning: Bool = false
@@ -26,13 +21,14 @@ public final class TimerManager: ObservableObject {
     private var finishThresholdWorkItem: DispatchWorkItem?
 
     public var isTimerActive: Bool {
-        isRunning || (remainingSeconds != totalMinutes * 60 && remainingSeconds > 0) || isFinishedThresholdActive
+        isRunning || (remainingSeconds != totalSeconds && remainingSeconds > 0) || isFinishedThresholdActive
     }
 
     private init() {
         let savedMinutes = StorageManager.shared.loadSettings().lastTimerMinutes
         let clamped = max(1, min(maxMinutes, savedMinutes))
         self.totalMinutes = clamped
+        self.totalSeconds = clamped * 60
         self.remainingSeconds = clamped * 60
         requestNotificationPermission()
     }
@@ -49,6 +45,13 @@ public final class TimerManager: ObservableObject {
         }
     }
 
+    public var formattedHMS: String {
+        let hours = remainingSeconds / 3600
+        let mins = (remainingSeconds % 3600) / 60
+        let secs = remainingSeconds % 60
+        return String(format: "%02d:%02d:%02d", hours, mins, secs)
+    }
+
     public func toggle() {
         if isRunning {
             pause()
@@ -63,7 +66,7 @@ public final class TimerManager: ObservableObject {
         isFinishedThresholdActive = false
 
         if remainingSeconds <= 0 {
-            remainingSeconds = totalMinutes * 60
+            remainingSeconds = totalSeconds
         }
         isRunning = true
         isFinished = false
@@ -89,21 +92,27 @@ public final class TimerManager: ObservableObject {
         finishThresholdWorkItem?.cancel()
         finishThresholdWorkItem = nil
         isFinishedThresholdActive = false
-        remainingSeconds = totalMinutes * 60
+        remainingSeconds = totalSeconds
         isFinished = false
     }
 
     public func setMinutes(_ minutes: Int) {
+        let clampedMinutes = max(1, min(maxMinutes, minutes))
+        setDuration(seconds: clampedMinutes * 60)
+    }
+
+    public func setDuration(seconds: Int) {
+        pause()
         finishThresholdWorkItem?.cancel()
         finishThresholdWorkItem = nil
         isFinishedThresholdActive = false
+        isFinished = false
 
-        let clamped = max(1, min(maxMinutes, minutes))
-        totalMinutes = clamped
-        StorageManager.shared.updateSetting { $0.lastTimerMinutes = clamped }
-        if !isRunning {
-            remainingSeconds = clamped * 60
-        }
+        let clampedSeconds = max(1, min(maxMinutes * 60, seconds))
+        totalSeconds = clampedSeconds
+        totalMinutes = max(1, Int(round(Double(clampedSeconds) / 60.0)))
+        remainingSeconds = clampedSeconds
+        StorageManager.shared.updateSetting { $0.lastTimerMinutes = totalMinutes }
     }
 
     private func tick() {
