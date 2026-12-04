@@ -5,12 +5,14 @@ public enum MoodboardItemKind: String, Codable, Equatable {
     case image
     case color
     case link
+    case text
 }
 
 public struct MoodboardItem: Identifiable, Codable, Equatable {
     public var id: UUID
     public var kind: MoodboardItemKind
     public var imageFilename: String?
+    public var textFilename: String?
     public var hexColor: String?
     public var urlString: String?
     public var title: String?
@@ -21,6 +23,7 @@ public struct MoodboardItem: Identifiable, Codable, Equatable {
         id: UUID = UUID(),
         kind: MoodboardItemKind,
         imageFilename: String? = nil,
+        textFilename: String? = nil,
         hexColor: String? = nil,
         urlString: String? = nil,
         title: String? = nil,
@@ -30,6 +33,7 @@ public struct MoodboardItem: Identifiable, Codable, Equatable {
         self.id = id
         self.kind = kind
         self.imageFilename = imageFilename
+        self.textFilename = textFilename
         self.hexColor = hexColor
         self.urlString = urlString
         self.title = title
@@ -45,5 +49,12 @@ public struct MoodboardItem: Identifiable, Codable, Equatable {
             return host.replacingOccurrences(of: "www.", with: "")
         }
         return urlString ?? "Link"
+    }
+
+    public var displayTextTitle: String {
+        if let title = title, !title.isEmpty {
+            return title
+        }
+        return "Snippet"
     }
 }

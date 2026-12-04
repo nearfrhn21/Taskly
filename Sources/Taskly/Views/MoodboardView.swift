@@ -171,7 +171,7 @@ public struct MoodboardView: View {
             HStack(spacing: 6) {
                 Image(systemName: "photo.on.rectangle.angled")
                     .font(.system(size: 14, weight: .regular))
-                Text("Drop images or paste ⌘V (images, links, #hex)")
+                Text("Drop files or paste ⌘V (images, text, links, #hex)")
                     .font(.system(size: 13, weight: .regular))
             }
             .foregroundColor(palette.placeholderColor)
@@ -289,6 +289,52 @@ public struct MoodboardView: View {
                                 .stroke(palette.divider, lineWidth: 1)
                         )
                     }
+
+                case .text:
+                    // Compact .txt file card (click to copy full unformatted plain text)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 6) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(NotchTheme.orange.opacity(0.16))
+                                    .frame(width: 28, height: 28)
+                                Image(systemName: "doc.text")
+                                    .font(.system(size: 13, weight: .medium))
+                                    .foregroundColor(NotchTheme.orange)
+                            }
+
+                            Text(".txt")
+                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                .foregroundColor(palette.textSecondary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(palette.surfaceHighlight))
+
+                            Spacer(minLength: 0)
+                        }
+
+                        Spacer(minLength: 0)
+
+                        Text(item.displayTextTitle)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(palette.textPrimary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+
+                        Text("Click to copy")
+                            .font(.system(size: 9.5, weight: .regular))
+                            .foregroundColor(palette.textTertiary)
+                    }
+                    .padding(10)
+                    .frame(width: 118, height: cardHeight, alignment: .topLeading)
+                    .background(
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(palette.isLight ? Color.black.opacity(0.05) : Color.white.opacity(0.08))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .stroke(isHovered ? NotchTheme.orange.opacity(0.45) : palette.divider, lineWidth: 1)
+                    )
                 }
             }
             .contentShape(Rectangle())
@@ -327,8 +373,13 @@ public struct MoodboardView: View {
                 }
             }
             if appState.allowCopyPasteItems {
-                Button("Copy") {
+                Button(item.kind == .text ? "Copy Plain Text" : "Copy") {
                     moodboard.copyItem(item)
+                }
+            }
+            if item.kind == .text {
+                Button("Reveal .txt in Finder") {
+                    moodboard.revealInFinder(item)
                 }
             }
             Divider()

@@ -130,6 +130,68 @@ public final class MoodboardManager: ObservableObject {
         }
     }
 
+    // MARK: - Local .txt File Items
+    @discardableResult
+    public func addText(_ rawText: String, preferredTitle: String? = nil) -> Bool {
+        let trimmedCheck = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedCheck.isEmpty, let data = rawText.data(using: .utf8) else { return false }
+
+        let filename = "\(UUID().uuidString).txt"
+        let destURL = StorageManager.shared.moodboardImageURL(filename: filename)
+        do {
+            try data.write(to: destURL, options: .atomic)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: destURL.path)
+
+            let shortTitle = preferredTitle?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+                ? preferredTitle!.trimmingCharacters(in: .whitespacesAndNewlines)
+                : deriveShortTextTitle(from: trimmedCheck)
+
+            let item = MoodboardItem(kind: .text, textFilename: filename, title: shortTitle, aspectRatio: 1.4)
+            DispatchQueue.main.async {
+                self.items.append(item)
+                self.save()
+                self.showToast("Saved as .txt")
+            }
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    @discardableResult
+    public func addTextFromFileURL(_ url: URL) -> Bool {
+        guard let content = try? String(contentsOf: url, encoding: .utf8) else { return false }
+        let baseName = url.deletingPathExtension().lastPathComponent
+        return addText(content, preferredTitle: baseName)
+    }
+
+    public func readTextContent(for item: MoodboardItem) -> String? {
+        guard let filename = item.textFilename else { return nil }
+        let url = StorageManager.shared.moodboardImageURL(filename: filename)
+        return try? String(contentsOf: url, encoding: .utf8)
+    }
+
+    public func revealInFinder(_ item: MoodboardItem) {
+        if let filename = item.textFilename ?? item.imageFilename {
+            let url = StorageManager.shared.moodboardImageURL(filename: filename)
+            if FileManager.default.fileExists(atPath: url.path) {
+                NSWorkspace.shared.activateFileViewerSelecting([url])
+            }
+        }
+    }
+
+    private func deriveShortTextTitle(from text: String) -> String {
+        let firstLine = text.components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .first(where: { !$0.isEmpty }) ?? text
+        let words = firstLine.split(whereSeparator: { $0.isWhitespace })
+        let joined = words.prefix(4).joined(separator: " ")
+        if joined.count > 22 {
+            return String(joined.prefix(21)) + "…"
+        }
+        return joined.isEmpty ? "Snippet" : joined
+    }
+
     // MARK: - Website Thumbnail Fetcher (Ephemeral, SSRF-Safe, Offline-Graceful)
     private func isSafePublicWebURL(_ url: URL) -> Bool {
         guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
@@ -424,7 +486,11 @@ public final class MoodboardManager: ObservableObject {
             for url in urls {
                 if url.isFileURL {
                     let ext = url.pathExtension.lowercased()
-                    if Self.imageExtensions.contains(ext) || NSImage(contentsOf: url) != nil {
+                    if ext == "txt" {
+                        if addTextFromFileURL(url) {
+                            addedAny = true
+                        }
+                    } else if Self.imageExtensions.contains(ext) || NSImage(contentsOf: url) != nil {
                         if addImageFromFileURL(url) {
                             addedAny = true
                         }
@@ -470,15 +536,19 @@ public final class MoodboardManager: ObservableObject {
             return addImage(img)
         }
 
-        // 3. String (hex color or URL)
-        if let str = pb.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines), !str.isEmpty {
-            if isHexColor(str) {
-                addColor(hex: str)
-                return true
-            }
-            if looksLikeURL(str) {
-                addLink(urlString: str)
-                return true
+        // 3. String (hex color, URL, or plain text saved as .txt)
+        if let rawStr = pb.string(forType: .string) {
+            let trimmed = rawStr.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                if isHexColor(trimmed) {
+                    addColor(hex: trimmed)
+                    return true
+                }
+                if looksLikeURL(trimmed) {
+                    addLink(urlString: trimmed)
+                    return true
+                }
+                return addText(rawStr)
             }
         }
 
@@ -530,7 +600,11 @@ public final class MoodboardManager: ObservableObject {
             for url in urls {
                 if url.isFileURL {
                     let ext = url.pathExtension.lowercased()
-                    if ["png", "jpg", "jpeg", "webp", "heic", "gif", "tiff", "bmp"].contains(ext) {
+                    if ext == "txt" {
+                        if addTextFromFileURL(url) {
+                            handled = true
+                        }
+                    } else if ["png", "jpg", "jpeg", "webp", "heic", "gif", "tiff", "bmp"].contains(ext) {
                         if addImageFromFileURL(url) {
                             handled = true
                         }
@@ -548,15 +622,19 @@ public final class MoodboardManager: ObservableObject {
             return addImage(image)
         }
 
-        // 4. Check plain text URL (e.g. figma.com or https://...)
-        if let str = pb.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines), !str.isEmpty {
-            if looksLikeURL(str) {
-                addLink(urlString: str)
-                return true
+        // 4. Check plain text string (URL -> Link card, otherwise -> .txt file item)
+        if let rawStr = pb.string(forType: .string) {
+            let trimmed = rawStr.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                if looksLikeURL(trimmed) {
+                    addLink(urlString: trimmed)
+                    return true
+                }
+                return addText(rawStr)
             }
         }
 
-        showToast("Nothing to paste (image, link, or #hex)")
+        showToast("Nothing to paste")
         return false
     }
 
@@ -639,6 +717,13 @@ public final class MoodboardManager: ObservableObject {
                 SoundManager.shared.playNotesCopy()
                 showToast("Link copied")
             }
+        case .text:
+            if let content = readTextContent(for: item) {
+                // Strictly unformatted plain text (.string only)
+                pb.setString(content, forType: .string)
+                SoundManager.shared.playNotesCopy()
+                showToast("Text copied")
+            }
         }
     }
 
@@ -653,6 +738,8 @@ public final class MoodboardManager: ObservableObject {
             copyItem(item)
         case .image:
             copyItem(item)
+        case .text:
+            copyItem(item)
         }
     }
 
@@ -661,6 +748,10 @@ public final class MoodboardManager: ObservableObject {
             let url = StorageManager.shared.moodboardImageURL(filename: filename)
             try? FileManager.default.removeItem(at: url)
             imageCache.removeObject(forKey: filename as NSString)
+        }
+        if let textFile = item.textFilename {
+            let url = StorageManager.shared.moodboardImageURL(filename: textFile)
+            try? FileManager.default.removeItem(at: url)
         }
         items.removeAll { $0.id == item.id }
         loadingItemIDs.remove(item.id)
@@ -673,6 +764,10 @@ public final class MoodboardManager: ObservableObject {
                 let url = StorageManager.shared.moodboardImageURL(filename: filename)
                 try? FileManager.default.removeItem(at: url)
                 imageCache.removeObject(forKey: filename as NSString)
+            }
+            if let textFile = item.textFilename {
+                let url = StorageManager.shared.moodboardImageURL(filename: textFile)
+                try? FileManager.default.removeItem(at: url)
             }
         }
         items.removeAll()
