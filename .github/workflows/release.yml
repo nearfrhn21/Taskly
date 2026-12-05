@@ -32,18 +32,24 @@ jobs:
           TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
         run: |
           DMG_FILE=$(ls dist/Taskly-*.dmg | head -n 1)
+          DMG_BASENAME=$(basename "$DMG_FILE")
+          cat > /tmp/release_notes.md <<EOF
+          ## Taskly ${TAG} (Universal — Apple Silicon & Intel)
+
+          Download **${DMG_BASENAME}** below, open it, and drag **Taskly** into your **Applications** folder.
+
+          ### First-time macOS open (one-time step)
+          Because Taskly is a free indie open-source app (not signed with a paid Apple Developer ID), macOS shows a security warning on first launch:
+          1. Open **Taskly** once from **Applications** (click **Done** or **OK**).
+          2. Go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
+          3. Enter your Mac password — after that, Taskly opens normally every time.
+          EOF
+          sed -i '' 's/^          //' /tmp/release_notes.md
+
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$DMG_FILE" --clobber
           else
             gh release create "$TAG" "$DMG_FILE" \
               --title "Taskly ${TAG}" \
-              --notes "## Taskly ${TAG} (Universal — Apple Silicon & Intel)
-
-Download **$(basename "$DMG_FILE")** below, open it, and drag **Taskly** into your **Applications** folder.
-
-### First-time macOS open (one-time step)
-Because Taskly is a free, indie open-source app (not notarized with a paid Apple Developer ID), macOS will show a security warning on first launch:
-1. Open **Taskly** once (click **OK** / **Done** on the warning).
-2. Open **System Settings → Privacy & Security**, scroll to the bottom, and click **Open Anyway**.
-3. Enter your Mac password — after that, Taskly opens normally every time."
+              --notes-file /tmp/release_notes.md
           fi
