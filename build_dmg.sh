@@ -17,8 +17,8 @@ for arg in "$@"; do
 done
 
 echo "🔨 Building Universal ${APP_NAME} v${VERSION} (Apple Silicon + Intel)..."
-swift build -c release --triple arm64-apple-macosx "${EXTRA_SWIFT_FLAGS[@]}"
-swift build -c release --triple x86_64-apple-macosx "${EXTRA_SWIFT_FLAGS[@]}"
+swift build -c release --triple arm64-apple-macosx ${EXTRA_SWIFT_FLAGS[@]+"${EXTRA_SWIFT_FLAGS[@]}"}
+swift build -c release --triple x86_64-apple-macosx ${EXTRA_SWIFT_FLAGS[@]+"${EXTRA_SWIFT_FLAGS[@]}"}
 
 ARM_BIN=".build/arm64-apple-macosx/release/${APP_NAME}"
 X86_BIN=".build/x86_64-apple-macosx/release/${APP_NAME}"
