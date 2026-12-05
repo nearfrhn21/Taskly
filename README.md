@@ -9,10 +9,11 @@
 A tiny, calm workspace tucked right at the top of your screen — for quick tasks, smart notes, visual inspiration, focus timers, and your daily calendar.
 
 <p>
+  <a href="https://github.com/nearfrhn21/Taskly/releases/latest/download/Taskly-1.0.0.dmg"><strong>⬇ Download for Mac (.dmg)</strong></a> &nbsp;·&nbsp;
   <a href="#five-spaces-one-calm-home">Spaces</a> &nbsp;·&nbsp;
   <a href="#three-themes-three-soundscapes">Themes &amp; Sounds</a> &nbsp;·&nbsp;
   <a href="#quiet-by-design">Privacy</a> &nbsp;·&nbsp;
-  <a href="#get-started">Get Taskly</a>
+  <a href="#get-started">How to Install</a>
 </p>
 
 <br/>
@@ -167,9 +168,33 @@ Your tasks, notes, and board items never leave your computer. Even Calendar sync
 
 <a id="get-started"></a>
 
-## Get started
+## How to install (takes 1 minute)
 
-Requires **macOS 13 (Ventura)** or later. No Xcode needed — just open Terminal and run:
+Works on **any Mac** (Apple Silicon M1–M4 and Intel) running **macOS 13 (Ventura)** or later. No coding or Terminal needed.
+
+### Step 1 — Download & drag to Applications
+1. Click **[Download Taskly-1.0.0.dmg](https://github.com/nearfrhn21/Taskly/releases/latest/download/Taskly-1.0.0.dmg)** (or open the [Releases page](https://github.com/nearfrhn21/Taskly/releases/latest)).
+2. Double-click the downloaded **`Taskly-1.0.0.dmg`** file.
+3. Drag **Taskly** into the **Applications** folder, then eject the installer disk.
+
+### Step 2 — First-time open (one-time macOS step)
+Because Taskly is a free indie app (not signed with a paid Apple Developer account), macOS will show a security warning the **very first time** you open it:
+
+1. Open **Taskly** from your **Applications** folder — macOS will pop up a message saying it *"could not verify Taskly"*. Click **Done** (or **OK**).
+2. Open **System Settings** (Apple menu `` → **System Settings**).
+3. Go to **Privacy & Security** in the left sidebar and scroll down to the **Security** section.
+4. You’ll see *"Taskly was blocked to protect your Mac"* — click **Open Anyway**, enter your Mac password, and click **Open**.
+
+> **That’s it!** You only ever have to do this once. From then on, hover the top center of your screen (or press **`⌥ Space`**) to open Taskly anytime. You can also turn on **Open app at startup** inside Taskly’s Settings.
+
+<br/>
+
+<details>
+<summary><strong>Prefer building from source? (For developers)</strong></summary>
+
+<br/>
+
+No Xcode required — only Apple Command Line Tools (`swift`):
 
 ```bash
 git clone https://github.com/nearfrhn21/Taskly.git
@@ -178,7 +203,13 @@ cd Taskly
 open Taskly.app
 ```
 
-That’s it. Hover the top center of your screen (or press **`⌥ Space`**) and Taskly slides right out of the notch. You can also turn on **Open app at startup** in Settings so it’s always waiting when you turn on your Mac.
+To build your own Universal `.dmg` locally:
+
+```bash
+./build_dmg.sh
+```
+
+</details>
 
 <br/>
 
