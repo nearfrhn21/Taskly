@@ -2,6 +2,8 @@
 
 <br/>
 
+<img src="Icons/AppIcon/AppIcon.png" alt="Taskly App Icon" width="112" height="112" />
+
 # Taskly
 
 ### Your MacBook’s notch, finally useful.
@@ -121,7 +123,7 @@ Built natively for Mac from the ground up — no bloated browser engines, no bac
 <table>
   <tr>
     <td align="center" width="25%">
-      <h3>1.6 MB</h3>
+      <h3>2.6 MB</h3>
       <sub>Tiny native Mac app</sub>
     </td>
     <td align="center" width="25%">
@@ -222,7 +224,7 @@ To build your own Universal `.dmg` locally:
 - **Audio:** Procedural in-memory PCM WAV sound synthesis in `SoundManager.swift` (zero bundled audio files).
 - **Storage:** Plain local files stored privately in `~/Library/Application Support/Taskly/` (`0700` / `0600` owner-only permissions).
 - **Calendar:** Uses Apple’s on-device `EventKit` framework; no calendar data is ever persisted or transmitted.
-- **Release packaging:** `build_app.sh` compiles a stripped release binary (`~1.6 MB` bundle) and ad-hoc signs `Taskly.app`.
+- **Release packaging:** `build_app.sh` compiles a stripped release binary (`~2.6 MB` bundle) and ad-hoc signs `Taskly.app`.
 
 </details>
 
