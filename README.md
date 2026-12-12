@@ -6,196 +6,125 @@
 
 # Taskly
 
-### Your MacBook’s notch, finally useful.
-
-A tiny, calm workspace tucked right at the top of your screen — for quick tasks, smart notes, visual inspiration, focus timers, and your daily calendar.
+A lightweight, local-only macOS utility for quick tasks, notes with inline math, a drag-and-drop reference board, a focus timer, and your local Apple Calendar.
 
 <p>
-  <a href="https://github.com/nearfrhn21/Taskly/releases/latest/download/Taskly-1.1.0.dmg"><strong>⬇ Download for Mac (.dmg)</strong></a> &nbsp;·&nbsp;
-  <a href="#five-spaces-one-calm-home">Spaces</a> &nbsp;·&nbsp;
-  <a href="#three-themes-three-soundscapes">Themes &amp; Sounds</a> &nbsp;·&nbsp;
-  <a href="#quiet-by-design">Privacy</a> &nbsp;·&nbsp;
-  <a href="#get-started">How to Install</a>
+  <a href="https://github.com/nearfrhn21/Taskly/releases/latest/download/Taskly-1.1.0.dmg"><strong>Download Taskly-1.1.0.dmg</strong></a> &nbsp;·&nbsp;
+  <a href="#features">Features</a> &nbsp;·&nbsp;
+  <a href="#placement-modes">Placement Modes</a> &nbsp;·&nbsp;
+  <a href="#themes--sounds">Themes</a> &nbsp;·&nbsp;
+  <a href="#keyboard-shortcuts">Shortcuts</a> &nbsp;·&nbsp;
+  <a href="#installation">Install</a>
 </p>
 
 <br/>
 
-<img src="docs/assets/hero.svg" alt="Taskly anchored inside the MacBook notch" width="100%" />
+<img src="docs/assets/hero.svg" alt="Taskly preview" width="100%" />
 
 </div>
 
-<br/>
+---
 
-## Why Taskly?
+## Features
 
-Most productivity apps ask for another window, another account, and another monthly subscription.
+<p align="center">
+  <img src="docs/assets/spaces-bento.svg" alt="Taskly tabs overview: Tasks, Notes, Board, Timer, and Calendar" width="100%" />
+</p>
 
-**Taskly** lives quietly wherever you work best — tucked into your **Notch** (hover or **`⌥ Space`**), embedded directly in your **macOS Dock** icon, or detached as a **Floating** always-on-top card you can drag anywhere.
+### 1. Tasks
+- **Quick entry:** Input field is pinned at the top — type a task and press **Enter** to add it.
+- **Reorder & edit:** Drag rows by their handle to reorder, or right-click to edit, delete, or clear completed tasks.
+- **Auto-sorting:** Checked tasks automatically move to the bottom of the list with strikethrough styling.
+- **Status indicator:** Active task count is shown in the macOS menu bar while minimized.
 
-Works effortlessly on **notch MacBooks**, **classic MacBooks**, and **external monitors** — switch between **Notch**, **Dock**, and **Floating** anytime in Settings or the menu bar.
+### 2. Notes
+- **Multiple notes:** Create, switch between, and delete notes from the top-right notes list popover. All edits auto-save locally.
+- **Smart lists:** Type `- ` for bullet lists or `1. ` for auto-incrementing numbered lists.
+- **Inline calculator:** Type a math expression followed by `=` on its own line (e.g. `680 * 2=` or `(120 + 45) / 3=`) to display the live result inline. Type `total` on a new line to sum all calculated results above it.
+- **Plain-text copy:** Clicking **Copy** copies the note (including computed results) as unformatted plain text.
 
-<br/>
+### 3. Board
+- **Drag from anywhere:** Drag an image from Finder, Safari, or Chrome toward the notch — Taskly automatically opens on the Board tab so you can drop it in.
+- **Paste with `⌘V`:** Supports four item types:
+  - **Images** (stored locally inside Application Support)
+  - **`#HEX` colors** (renders a color swatch; click to copy the hex code)
+  - **Website links** (fetches a preview thumbnail when available, or falls back to a clean link card)
+  - **Text snippets** (saved as compact `.txt` file cards; click anytime to copy as plain text)
+- **Clear confirmation:** Two-step Clear button to prevent accidental deletion.
+
+### 4. Timer
+- **Presets & custom durations:** Quick presets (`25m`, `40m`, `1hr`, `2hrs`, `4hrs`) or click the time readout to type a custom value (such as `15m`, `1h30m`, `90s`, or `00:45:00`).
+- **Background countdown:** Keeps counting accurately while switching tabs or minimized, displays the live countdown in the menu bar, and triggers a native macOS notification and sound on completion.
+
+### 5. Calendar
+- **Local Apple Calendar sync:** Reads events directly from macOS `EventKit` — reflects any calendars already set up in Apple Calendar (Local, iCloud, Google, Exchange) without handling accounts or passwords.
+- **Navigation:** Scrollable date strip spanning 3 months back and 6 months ahead, previous/next week arrows, a jump-to-today (`◎`) button, event indicator dots, hover tooltips, and click-to-open in Apple Calendar.
+- **Disconnect anytime:** Unsync Calendar or clear all local data from Settings.
 
 ---
 
-<br/>
+## Placement Modes
 
-<a id="five-spaces-one-calm-home"></a>
+Switch between three placement modes anytime via **Settings → Appearance → Location** or the **menu bar icon → Location**:
 
-## Five spaces, one calm home
-
-<p align="center">
-  <img src="docs/assets/spaces-bento.svg" alt="Taskly's five spaces: Tasks, Notes with live math, Board, Focus Timer, and Calendar" width="100%" />
-</p>
-
-<br/>
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>Tasks</h3>
-      <p>Type, press <strong>Enter</strong>, and it lands right at the top of your list. Drag to reorder, check things off, and let finished items settle cleanly to the bottom. When collapsed, a subtle pill beside the notch reminds you what’s left.</p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>Notes &amp; Quick Math</h3>
-      <p>An instant multi-note scratchpad that’s always ready to type in — with smart lists and live inline math. Type <code>680 * 2</code> or <code>total + 15%</code> to calculate live, switch between saved notes cleanly, and copy plain text in one click.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>Board</h3>
-      <p>Your visual pocket for references. Drag an image from Finder, Safari, or Chrome straight toward the notch — Taskly opens automatically to catch it. Paste <code>#HEX</code> color swatches, website links with previews, or text snippets anytime with <strong>⌘V</strong>.</p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>Focus Timer</h3>
-      <p>Pick a preset (<code>25m</code>, <code>40m</code>, <code>1hr</code>, <code>2hrs</code>, <code>4hrs</code>) or type any custom duration. Once started, a quiet live countdown stays tucked beside your notch and gently notifies you when your session wraps up.</p>
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" valign="top">
-      <h3>Calendar</h3>
-      <p>Glance at your day without leaving your flow. Taskly connects directly to Apple Calendar on your Mac so you can browse upcoming weeks, jump back to today in one click, and disconnect anytime from Settings.</p>
-    </td>
-  </tr>
-</table>
-
-<br/>
+| Mode | Behavior |
+| :--- | :--- |
+| **Notch** *(default)* | Anchored to the MacBook notch (or top-center menu bar on external / non-notch displays). Hover or press **`⌥ Space`** to open; move cursor away or press **`Esc`** to minimize. |
+| **Dock** | Embeds Taskly as a standard app icon in your macOS Dock. Click the Dock icon to open Taskly anchored right above or beside it; click outside, press **`Esc`**, or click the Dock icon again to close. |
+| **Floating** | Detaches Taskly as a draggable, always-on-top card that stays open while you work in other apps and remembers its position across restarts. Minimize with the top-left `−` button, **`Esc`**, or **`⌥ Space`**. |
 
 ---
 
-<br/>
-
-<a id="three-themes-three-soundscapes"></a>
-
-## Three themes. Three soundscapes.
-
-Make your notch feel like yours. Every theme in Taskly transforms the colors, custom artwork, **and the sound effects** — from crisp daylight chimes to Spider-Verse’s punchy synthwave pop.
-
-<br/>
+## Themes & Sounds
 
 <p align="center">
-  <img src="docs/assets/themes-showcase.svg" alt="Taskly's three themes and custom soundscapes" width="100%" />
+  <img src="docs/assets/themes-showcase.svg" alt="Taskly themes: Dark, Light, and Spider-Verse" width="100%" />
 </p>
 
-<br/>
+Taskly includes three built-in themes, each with optional synthesized sound effects (configurable individually in Settings for task completion, note copying, and timer completion):
 
-| Theme | Mood & Palette | Signature Soundscape |
+| Theme | Appearance | Sound Profile |
 | :--- | :--- | :--- |
-| **Dark** | Pure obsidian with warm orange accents | Classic crisp macOS chimes |
-| **Light** | Clean daylight ivory and soft ink | Ceramic marimba &amp; sunlit bell |
-| **Spider-Verse** | Comic-ink black, Miles crimson, glitch cyan &amp; halftone dots | Punchy web-zip glitch &amp; synthwave pop |
-
-<br/>
+| **Dark** | Pure black background with orange accents | Standard macOS chimes |
+| **Light** | Light neutral surface with dark text | Marimba & bell tones |
+| **Spider-Verse** | Deep ink black, crimson, cyan & halftone background | Synth & glitch tones |
 
 ---
 
-<br/>
-
-<a id="quiet-by-design"></a>
-
-## Quiet by design
-
-Built natively for Mac from the ground up — no bloated browser engines, no background noise, and no accounts required.
-
-<br/>
-
-<div align="center">
-<table>
-  <tr>
-    <td align="center" width="25%">
-      <h3>2.6 MB</h3>
-      <sub>Tiny native Mac app</sub>
-    </td>
-    <td align="center" width="25%">
-      <h3>0% CPU</h3>
-      <sub>Truly silent when idle</sub>
-    </td>
-    <td align="center" width="25%">
-      <h3>100% Local</h3>
-      <sub>Works completely offline</sub>
-    </td>
-    <td align="center" width="25%">
-      <h3>Zero Tracking</h3>
-      <sub>No accounts, no cloud, ever</sub>
-    </td>
-  </tr>
-</table>
-</div>
-
-<br/>
-
-Your tasks, notes, and board items never leave your computer. Even Calendar sync talks directly to Apple Calendar on your device — and you can unsync or clear all data in one click from Settings.
-
-<br/>
-
----
-
-<br/>
-
-## Effortless shortcuts
+## Keyboard Shortcuts
 
 | Action | Shortcut |
 | :--- | :--- |
-| Show or hide Taskly | **Hover the notch** or press **`⌥ Space`** |
-| Jump between Tasks, Notes, Board, Timer, Calendar | **`⌘ 1`** – **`⌘ 5`** |
-| Paste an image, link, `#hex` color, or text to Board | **`⌘ V`** |
+| Toggle Taskly | **`⌥ Space`** |
+| Switch tabs (Task / Notes / Board / Timer / Calendar) | **`⌘ 1`** – **`⌘ 5`** |
+| Paste image, link, `#hex`, or text into Board | **`⌘ V`** |
 | Open Settings | **`⌘ ,`** |
-| Dismiss panel | **`Esc`** or move cursor away |
-
-<br/>
+| Close / minimize panel | **`Esc`** |
 
 ---
 
-<br/>
+## Storage, Privacy & Specs
 
-<a id="get-started"></a>
+- **100% local:** No accounts, no cloud sync, no telemetry, and 0 open network sockets at idle (network is only used on demand if you paste a URL onto the Board to fetch a link thumbnail).
+- **Local data path:** Tasks, notes, board items, and preferences are stored in `~/Library/Application Support/Taskly/` with `0700` / `0600` owner-only permissions.
+- **Tech stack:** Native Swift 5.9+, SwiftUI, AppKit, and EventKit with zero third-party dependencies.
+- **Footprint:** Universal binary (`arm64` + `x86_64`), ~2.6 MB `.app` / `.dmg`, ~27 MB RAM idle, 0% CPU idle.
 
-## How to install (takes 1 minute)
+---
 
-Works on **any Mac** (Apple Silicon M1–M4 and Intel) running **macOS 13 (Ventura)** or later. No coding or Terminal needed.
+## Installation
 
-### Step 1 — Download & drag to Applications
-1. Click **[Download Taskly-1.1.0.dmg](https://github.com/nearfrhn21/Taskly/releases/latest/download/Taskly-1.1.0.dmg)** (or open the [Releases page](https://github.com/nearfrhn21/Taskly/releases/latest)).
-2. Double-click the downloaded **`Taskly-1.1.0.dmg`** file.
-3. Drag **Taskly** into the **Applications** folder, then eject the installer disk.
+Requires **macOS 13 (Ventura)** or later (Apple Silicon or Intel).
 
-### Step 2 — First-time open (one-time macOS step)
-Because Taskly is a free indie app (not signed with a paid Apple Developer account), macOS will show a security warning the **very first time** you open it:
+### Option 1: Download DMG
+1. Download **[Taskly-1.1.0.dmg](https://github.com/nearfrhn21/Taskly/releases/latest/download/Taskly-1.1.0.dmg)** (or grab it from the [Releases page](https://github.com/nearfrhn21/Taskly/releases/latest)).
+2. Open the `.dmg` and drag **Taskly** into **Applications**.
+3. **First-time launch:** Since this app is ad-hoc signed (not notarized with a paid Apple Developer account), macOS will block it on the first open:
+   - Open **Taskly** once from **Applications** and click **Done** / **OK**.
+   - Go to **System Settings → Privacy & Security → Security** and click **Open Anyway**.
+   - After that, it opens normally (you can also enable **Open app at startup** in Settings).
 
-1. Open **Taskly** from your **Applications** folder — macOS will pop up a message saying it *"could not verify Taskly"*. Click **Done** (or **OK**).
-2. Open **System Settings** (Apple menu `` → **System Settings**).
-3. Go to **Privacy & Security** in the left sidebar and scroll down to the **Security** section.
-4. You’ll see *"Taskly was blocked to protect your Mac"* — click **Open Anyway**, enter your Mac password, and click **Open**.
-
-> **That’s it!** You only ever have to do this once. From then on, hover the top center of your screen (or press **`⌥ Space`**) to open Taskly anytime. You can also turn on **Open app at startup** inside Taskly’s Settings.
-
-<br/>
-
-<details>
-<summary><strong>Prefer building from source? (For developers)</strong></summary>
-
-<br/>
-
+### Option 2: Build from Source
 No Xcode required — only Apple Command Line Tools (`swift`):
 
 ```bash
@@ -205,33 +134,14 @@ cd Taskly
 open Taskly.app
 ```
 
-To build your own Universal `.dmg` locally:
+To build a Universal `.dmg` locally:
 
 ```bash
 ./build_dmg.sh
 ```
 
-</details>
-
-<br/>
-
-<details>
-<summary><strong>Technical details (for developers)</strong></summary>
-
-<br/>
-
-- **Stack:** 100% native Swift 5.9+, SwiftUI, and AppKit with zero third-party dependencies.
-- **Audio:** Procedural in-memory PCM WAV sound synthesis in `SoundManager.swift` (zero bundled audio files).
-- **Storage:** Plain local files stored privately in `~/Library/Application Support/Taskly/` (`0700` / `0600` owner-only permissions).
-- **Calendar:** Uses Apple’s on-device `EventKit` framework; no calendar data is ever persisted or transmitted.
-- **Release packaging:** `build_app.sh` compiles a stripped release binary (`~2.6 MB` bundle) and ad-hoc signs `Taskly.app`.
-
-</details>
-
-<br/>
-
 ---
 
-<div align="center">
-  <p><sub>Crafted for Mac users who love calm, focused tools. Licensed under the <a href="LICENSE">MIT License</a>.</sub></p>
-</div>
+## License
+
+Released under the [MIT License](LICENSE). Feel free to use, modify, or share.
