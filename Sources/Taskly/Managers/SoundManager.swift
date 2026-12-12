@@ -138,10 +138,6 @@ public final class SoundManager: NSObject, NSSoundDelegate {
     }
 
     private func notes(for theme: AppTheme, cue: SoundCue) -> SoundSpec {
-        if let customSpec = ThemePluginRegistry.shared.descriptor(for: theme)?.soundSpec(cue) {
-            return customSpec
-        }
-
         switch (theme, cue) {
 
         // MARK: Light — Airy ceramic marimba & sunlit bell

@@ -59,7 +59,7 @@ public struct BottomNavPill: View {
                 .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .help("Open Settings Window (⌘,)")
+            .tasklyTooltip("Settings", edge: .topTrailing)
         }
         .fixedSize()
     }
@@ -114,6 +114,7 @@ public struct BottomNavPill: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(tab.title)
+        .tasklyTooltip(isSelected ? nil : tab.title, edge: .top)
     }
 
     @ViewBuilder

@@ -76,7 +76,7 @@ public struct CalendarView: View {
                         .onHover { hovering in
                             isHoveringPrev = hovering
                         }
-                        .help("Previous Week")
+                        .tasklyTooltip(calendarManager.canGoPreviousWeek ? "Previous week" : nil, edge: .bottomLeading)
 
                         GeometryReader { stripGeo in
                             let tileWidth: CGFloat = 44
@@ -170,7 +170,7 @@ public struct CalendarView: View {
                         .onHover { hovering in
                             isHoveringNext = hovering
                         }
-                        .help("Next Week")
+                        .tasklyTooltip(calendarManager.canGoNextWeek ? "Next week" : nil, edge: .bottomTrailing)
                     }
 
                     // Row 3: Unsynced Prompt (Figma 78:1270) vs Synced Events List (Figma 78:1691)
@@ -204,7 +204,7 @@ public struct CalendarView: View {
                                         .padding(.top, 28)
                                 } else {
                                     ForEach(Array(calendarManager.eventsForSelectedDate.enumerated()), id: \.element.id) { index, event in
-                                        eventRow(event, palette: palette)
+                                        eventRow(event, palette: palette, tooltipEdge: index == 0 ? .bottom : .top)
 
                                         if index < calendarManager.eventsForSelectedDate.count - 1 {
                                             Rectangle()
@@ -252,7 +252,7 @@ public struct CalendarView: View {
                     .onHover { hovering in
                         isHoveringToday = hovering
                     }
-                    .help("Go to today's date")
+                    .tasklyTooltip("Go to today", edge: .bottomTrailing)
 
                     if !calendarManager.hasPermission {
                         Button(action: {
@@ -286,7 +286,7 @@ public struct CalendarView: View {
                                 isHoveringSync = hovering
                             }
                         }
-                        .help(calendarManager.permissionDenied ? "Open Calendar Privacy Settings" : "Sync Apple Calendar")
+                        .tasklyTooltip(calendarManager.permissionDenied ? "Calendar Privacy" : "Sync Calendar", edge: .bottomTrailing)
                     }
                 }
                 .padding(.top, 5)
@@ -300,10 +300,19 @@ public struct CalendarView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onChange(of: appState.isPanelOpen) { isOpen in
+            if !isOpen {
+                isHoveringSync = false
+                isHoveringToday = false
+                isHoveringPrev = false
+                isHoveringNext = false
+                hoveredDayId = nil
+            }
+        }
     }
 
     @ViewBuilder
-    private func eventRow(_ event: CalendarEventItem, palette: ThemePalette) -> some View {
+    private func eventRow(_ event: CalendarEventItem, palette: ThemePalette, tooltipEdge: TasklyTooltipEdge = .top) -> some View {
         Button {
             calendarManager.openAppleCalendar(for: event)
         } label: {
@@ -323,11 +332,14 @@ public struct CalendarView: View {
                 Text(event.durationFormatted)
                     .font(.system(size: 13, weight: .regular))
                     .foregroundColor(palette.placeholderColor)
-                    .frame(width: 56, alignment: .trailing)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .frame(minWidth: 56, alignment: .trailing)
             }
             .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .tasklyTooltip(event.tooltipSummary, edge: tooltipEdge)
     }
 }

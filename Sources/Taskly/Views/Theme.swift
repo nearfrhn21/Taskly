@@ -31,10 +31,7 @@ public struct ThemePalette {
     public let isLight: Bool
 
     public var isSignatureTheme: Bool {
-        if theme == .spiderVerse {
-            return true
-        }
-        return ThemePluginRegistry.shared.descriptor(for: theme) != nil
+        theme == .spiderVerse
     }
 
     public static func palette(for theme: AppTheme) -> ThemePalette {
@@ -132,85 +129,7 @@ public struct ThemePalette {
                 nsMathHighlightColor: NSColor(red: 0.0, green: 229.0 / 255.0, blue: 1.0, alpha: 1.0),
                 isLight: false
             )
-        default:
-            if let registered = ThemePluginRegistry.shared.descriptor(for: theme) {
-                return registered.palette
-            }
-            return palette(for: .dark)
         }
-    }
-}
-
-/// Optional registry for local/custom theme extensions without coupling them into the core bundle.
-public struct CustomThemeDescriptor {
-    public let theme: AppTheme
-    public let displayName: String
-    public let aliases: [String]
-    public let palette: ThemePalette
-    public let dropdownBackground: Color?
-    public let makePanelBackdrop: () -> AnyView
-    public let makeSettingsBackdrop: () -> AnyView
-    public let makeSettingsHeaderIcon: (ThemePalette) -> AnyView
-    public let makeDropdownIcon: (Color) -> AnyView
-    public let makeOnboardingIcon: (ThemePalette) -> AnyView
-    public let soundSpec: (SoundManager.SoundCue) -> SoundManager.SoundSpec?
-
-    public init(
-        theme: AppTheme,
-        displayName: String,
-        aliases: [String] = [],
-        palette: ThemePalette,
-        dropdownBackground: Color? = nil,
-        makePanelBackdrop: @escaping () -> AnyView,
-        makeSettingsBackdrop: @escaping () -> AnyView,
-        makeSettingsHeaderIcon: @escaping (ThemePalette) -> AnyView,
-        makeDropdownIcon: @escaping (Color) -> AnyView,
-        makeOnboardingIcon: @escaping (ThemePalette) -> AnyView,
-        soundSpec: @escaping (SoundManager.SoundCue) -> SoundManager.SoundSpec?
-    ) {
-        self.theme = theme
-        self.displayName = displayName
-        self.aliases = aliases
-        self.palette = palette
-        self.dropdownBackground = dropdownBackground
-        self.makePanelBackdrop = makePanelBackdrop
-        self.makeSettingsBackdrop = makeSettingsBackdrop
-        self.makeSettingsHeaderIcon = makeSettingsHeaderIcon
-        self.makeDropdownIcon = makeDropdownIcon
-        self.makeOnboardingIcon = makeOnboardingIcon
-        self.soundSpec = soundSpec
-    }
-}
-
-public final class ThemePluginRegistry {
-    public static let shared = ThemePluginRegistry()
-
-    private var descriptors: [CustomThemeDescriptor] = []
-    private var byTheme: [AppTheme: CustomThemeDescriptor] = [:]
-    private var byAlias: [String: AppTheme] = [:]
-
-    private init() {}
-
-    public func register(_ descriptor: CustomThemeDescriptor) {
-        guard byTheme[descriptor.theme] == nil else { return }
-        descriptors.append(descriptor)
-        byTheme[descriptor.theme] = descriptor
-        byAlias[descriptor.theme.rawValue] = descriptor.theme
-        for alias in descriptor.aliases {
-            byAlias[alias] = descriptor.theme
-        }
-    }
-
-    public var registeredThemes: [AppTheme] {
-        descriptors.map(\.theme)
-    }
-
-    public func descriptor(for theme: AppTheme) -> CustomThemeDescriptor? {
-        byTheme[theme]
-    }
-
-    public func resolve(rawValue: String) -> AppTheme? {
-        byAlias[rawValue]
     }
 }
 

@@ -17,8 +17,11 @@ if [ -d "Icons" ]; then
     cp -R Icons Taskly.app/Contents/Resources/Icons
     find Taskly.app/Contents/Resources/Icons \( -name ".gitkeep" -o -name "README.md" \) -delete
 
-    # Auto-compile Icons/AppIcon/AppIcon.png (1024x1024) into AppIcon.icns if provided
-    if [ -f "Icons/AppIcon/AppIcon.png" ]; then
+    # Use prebuilt AppIcon.icns or auto-compile Icons/AppIcon/AppIcon.png (1024x1024) into AppIcon.icns
+    if [ -f "Icons/AppIcon/AppIcon.icns" ]; then
+        echo "🎨 Bundling Icons/AppIcon/AppIcon.icns..."
+        cp Icons/AppIcon/AppIcon.icns Taskly.app/Contents/Resources/AppIcon.icns
+    elif [ -f "Icons/AppIcon/AppIcon.png" ]; then
         echo "🎨 Generating AppIcon.icns from Icons/AppIcon/AppIcon.png..."
         ICONSET_DIR="/tmp/Taskly.iconset"
         rm -rf "$ICONSET_DIR"
@@ -40,6 +43,7 @@ fi
 
 echo "🔏 Signing application bundle..."
 codesign -s - --force --deep Taskly.app
+touch Taskly.app
 
 echo "✅ Taskly.app is ready!"
 echo "   To launch: open Taskly.app"

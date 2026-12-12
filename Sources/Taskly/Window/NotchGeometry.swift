@@ -35,9 +35,16 @@ public struct NotchGeometry {
         return menuBarHeight > 0 ? menuBarHeight : 24
     }
 
-    /// Top content padding inside the card: always clears the display's notch or menu bar height + 6pt breathing room
-    public static func contentTopInset(on screen: NSScreen) -> CGFloat {
-        return notchHeight(on: screen) + 6
+    /// Top content padding inside the card:
+    /// - Notch: clears the display's notch or menu bar height + 6pt breathing room
+    /// - Dock / Floating: compact 34pt inset clearing the top-right utility buttons (and floating drag bar)
+    public static func contentTopInset(on screen: NSScreen, location: PanelLocation = .notch) -> CGFloat {
+        switch location {
+        case .notch:
+            return notchHeight(on: screen) + 6
+        case .dock, .floating:
+            return 34
+        }
     }
 
     public static func notchEdges(on screen: NSScreen) -> (left: CGFloat, right: CGFloat, top: CGFloat, height: CGFloat) {
@@ -73,6 +80,7 @@ public struct NotchGeometry {
 
     // Transparent margin around visible card/pill so drop shadows render smoothly without clipping
     public static let shadowMarginX: CGFloat = 32
+    public static let shadowMarginTop: CGFloat = 24
     public static let shadowMarginBottom: CGFloat = 32
 
     /// Consistent height across MacBook, horizontal/vertical monitors, and 4K/5K displays using clamped shortest edge
@@ -96,45 +104,138 @@ public struct NotchGeometry {
         return min(440, max(340, floor(shortEdge * 0.40)))
     }
 
-    public static func panelFrame(on screen: NSScreen, panelWidth: CGFloat? = nil, customHeight: CGFloat? = nil) -> CGRect {
+    public static func panelFrame(
+        on screen: NSScreen,
+        location: PanelLocation = .notch,
+        panelWidth: CGFloat? = nil,
+        customHeight: CGFloat? = nil,
+        floatingOrigin: CGPoint? = nil,
+        dockAnchorPoint: CGPoint? = nil
+    ) -> CGRect {
         let screenFrame = screen.frame
+        let visibleFrame = screen.visibleFrame
         let width = panelWidth ?? Self.panelWidth(on: screen)
         let minH = minHeight(on: screen)
         let maxH = maxAllowedHeight(on: screen)
         let contentHeight = min(maxH, max(minH, customHeight ?? minH))
+        let topMargin: CGFloat = (location == .notch) ? 0 : shadowMarginTop
         let totalWidth = width + (shadowMarginX * 2)
-        let totalHeight = contentHeight + shadowMarginBottom
-        let x = screenFrame.midX - (totalWidth / 2.0)
-        let y = screenFrame.maxY - totalHeight
-        return CGRect(x: x, y: y, width: totalWidth, height: totalHeight)
+        let totalHeight = contentHeight + topMargin + shadowMarginBottom
+
+        switch location {
+        case .notch:
+            let x = screenFrame.midX - (totalWidth / 2.0)
+            let y = screenFrame.maxY - totalHeight
+            return CGRect(x: x, y: y, width: totalWidth, height: totalHeight)
+
+        case .dock:
+            // Detect Dock side (Bottom, Left, or Right) and anchor directly next to the Taskly Dock icon
+            let isLeftDock = (visibleFrame.minX - screenFrame.minX) > 20
+            let isRightDock = (screenFrame.maxX - visibleFrame.maxX) > 20
+
+            let minX = visibleFrame.minX + 10 - shadowMarginX
+            let maxX = max(minX, visibleFrame.maxX - 10 - totalWidth + shadowMarginX)
+            let minY = visibleFrame.minY + 8 - shadowMarginBottom
+            let maxY = max(minY, visibleFrame.maxY - 10 - totalHeight + shadowMarginTop)
+
+            if isLeftDock {
+                let targetY = (dockAnchorPoint?.y ?? visibleFrame.midY) - (totalHeight / 2.0)
+                return CGRect(x: minX, y: min(maxY, max(minY, targetY)), width: totalWidth, height: totalHeight)
+            } else if isRightDock {
+                let targetY = (dockAnchorPoint?.y ?? visibleFrame.midY) - (totalHeight / 2.0)
+                return CGRect(x: maxX, y: min(maxY, max(minY, targetY)), width: totalWidth, height: totalHeight)
+            } else {
+                // Standard bottom Dock: center right above the Taskly Dock icon, clamped neatly inside the screen
+                let anchorX = dockAnchorPoint?.x ?? screenFrame.midX
+                let targetX = anchorX - (totalWidth / 2.0)
+                return CGRect(x: min(maxX, max(minX, targetX)), y: minY, width: totalWidth, height: totalHeight)
+            }
+
+        case .floating:
+            if let saved = floatingOrigin {
+                let candidate = CGRect(x: saved.x, y: saved.y, width: totalWidth, height: totalHeight)
+                let hostScreen = NSScreen.screens.first(where: {
+                    $0.frame.contains(CGPoint(x: candidate.midX, y: candidate.midY))
+                }) ?? screen
+                return clampFloatingFrame(candidate, to: hostScreen)
+            }
+            let x = visibleFrame.midX - (totalWidth / 2.0)
+            let y = visibleFrame.midY - (totalHeight / 2.0) + 32
+            return clampFloatingFrame(CGRect(x: x, y: y, width: totalWidth, height: totalHeight), to: screen)
+        }
     }
 
-    public static func visiblePanelFrame(from windowFrame: CGRect) -> CGRect {
+    public static func clampFloatingFrame(_ frame: CGRect, to screen: NSScreen) -> CGRect {
+        let sf = screen.visibleFrame
+        let minX = sf.minX - shadowMarginX + 8
+        let maxX = max(minX, sf.maxX - frame.width + shadowMarginX - 8)
+        let minY = sf.minY - shadowMarginBottom + 8
+        let maxY = max(minY, sf.maxY - frame.height + shadowMarginTop - 8)
+        return CGRect(
+            x: min(maxX, max(minX, frame.origin.x)),
+            y: min(maxY, max(minY, frame.origin.y)),
+            width: frame.width,
+            height: frame.height
+        )
+    }
+
+    public static func visiblePanelFrame(from windowFrame: CGRect, location: PanelLocation = .notch) -> CGRect {
+        let topMargin: CGFloat = (location == .notch) ? 0 : shadowMarginTop
         return CGRect(
             x: windowFrame.minX + shadowMarginX,
             y: windowFrame.minY + shadowMarginBottom,
             width: windowFrame.width - (shadowMarginX * 2),
-            height: windowFrame.height - shadowMarginBottom
+            height: windowFrame.height - shadowMarginBottom - topMargin
         )
     }
 
-    /// Forgiving hover-out boundary: adds a subtle transparent slip buffer on left, right, and bottom
-    /// so slight mouse slips past the edges or beneath the bottom navigation pill don't accidentally close Taskly.
-    public static func hoverKeepOpenFrame(from windowFrame: CGRect, slipMarginX: CGFloat = 16, slipMarginBottom: CGFloat = 16) -> CGRect {
-        let visible = visiblePanelFrame(from: windowFrame)
-        return CGRect(
-            x: visible.minX - slipMarginX,
-            y: visible.minY - slipMarginBottom,
-            width: visible.width + (slipMarginX * 2),
-            height: visible.height + slipMarginBottom
-        )
+    /// Forgiving hover-out boundary: adds a subtle transparent slip buffer around the visible card
+    /// so slight mouse slips past the edges don't accidentally close Taskly.
+    public static func hoverKeepOpenFrame(
+        from windowFrame: CGRect,
+        location: PanelLocation = .notch,
+        slipMarginX: CGFloat = 16,
+        slipMarginBottom: CGFloat = 16
+    ) -> CGRect {
+        let visible = visiblePanelFrame(from: windowFrame, location: location)
+        switch location {
+        case .notch:
+            return CGRect(
+                x: visible.minX - slipMarginX,
+                y: visible.minY - slipMarginBottom,
+                width: visible.width + (slipMarginX * 2),
+                height: visible.height + slipMarginBottom
+            )
+        case .dock:
+            let dockBottomSlip: CGFloat = 26
+            let dockTopSlip: CGFloat = 16
+            return CGRect(
+                x: visible.minX - slipMarginX,
+                y: visible.minY - dockBottomSlip,
+                width: visible.width + (slipMarginX * 2),
+                height: visible.height + dockBottomSlip + dockTopSlip
+            )
+        case .floating:
+            return visible.insetBy(dx: -slipMarginX, dy: -slipMarginBottom)
+        }
     }
 
-    public static func hoverTriggerFrame(on screen: NSScreen, triggerWidth: CGFloat = 260, triggerHeight: CGFloat = 34) -> CGRect {
+    public static func hoverTriggerFrame(
+        on screen: NSScreen,
+        location: PanelLocation = .notch,
+        triggerWidth: CGFloat = 260,
+        triggerHeight: CGFloat = 34
+    ) -> CGRect {
         let screenFrame = screen.frame
-        let h = notchHeight(on: screen)
-        let x = screenFrame.midX - (triggerWidth / 2.0)
-        let y = screenFrame.maxY - h
-        return CGRect(x: x, y: y, width: triggerWidth, height: h)
+        switch location {
+        case .notch:
+            let h = notchHeight(on: screen)
+            let x = screenFrame.midX - (triggerWidth / 2.0)
+            let y = screenFrame.maxY - h
+            return CGRect(x: x, y: y, width: triggerWidth, height: h)
+        case .dock, .floating:
+            // Dock mode is embedded directly in the macOS Dock app icon (no floating edge pill)
+            return .zero
+        }
     }
 }

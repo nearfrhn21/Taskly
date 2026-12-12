@@ -48,6 +48,21 @@ public final class AppState: ObservableObject {
         }
     }
 
+    @Published public var panelLocation: PanelLocation = .notch {
+        didSet {
+            StorageManager.shared.updateSetting { $0.panelLocation = panelLocation }
+        }
+    }
+
+    public var savedFloatingOrigin: CGPoint? {
+        didSet {
+            StorageManager.shared.updateSetting {
+                $0.floatingOriginX = savedFloatingOrigin.map { Double($0.x) }
+                $0.floatingOriginY = savedFloatingOrigin.map { Double($0.y) }
+            }
+        }
+    }
+
     @Published public var allowCopyPasteItems: Bool = true {
         didSet {
             StorageManager.shared.updateSetting { $0.allowCopyPasteItems = allowCopyPasteItems }
@@ -69,6 +84,12 @@ public final class AppState: ObservableObject {
 
     // MARK: - Tasks & Notes
     @Published public var tasks: [TaskItem] = []
+    @Published public var notes: [NoteItem] = []
+    @Published public var activeNoteId: UUID = UUID() {
+        didSet {
+            StorageManager.shared.updateSetting { $0.activeNoteId = activeNoteId }
+        }
+    }
     @Published public var noteText: String = ""
 
     private var cancellables = Set<AnyCancellable>()
@@ -81,11 +102,29 @@ public final class AppState: ObservableObject {
         self.soundOnNotesCopy = settings.soundOnNotesCopy
         self.soundOnTimerFinish = settings.soundOnTimerFinish
         self.theme = settings.theme
+        self.panelLocation = settings.panelLocation
+        if let fx = settings.floatingOriginX, let fy = settings.floatingOriginY {
+            self.savedFloatingOrigin = CGPoint(x: fx, y: fy)
+        }
         self.allowCopyPasteItems = settings.allowCopyPasteItems
         self.launchAtLogin = settings.launchAtLogin
         self.hasCompletedOnboarding = settings.hasCompletedOnboarding
         self.tasks = StorageManager.shared.loadTasks()
-        self.noteText = StorageManager.shared.loadNote()
+        let loadedNotes = StorageManager.shared.loadNotes()
+        self.notes = loadedNotes
+        if let savedId = settings.activeNoteId,
+           let matched = loadedNotes.first(where: { $0.id == savedId }) {
+            self.activeNoteId = matched.id
+            self.noteText = matched.content
+        } else if let first = loadedNotes.first {
+            self.activeNoteId = first.id
+            self.noteText = first.content
+        } else {
+            let blank = NoteItem(content: "")
+            self.notes = [blank]
+            self.activeNoteId = blank.id
+            self.noteText = ""
+        }
     }
 
     public func completeOnboarding(opening tab: NotchTab? = nil) {
@@ -189,7 +228,50 @@ public final class AppState: ObservableObject {
     // MARK: - Notes
     public func updateNoteText(_ newText: String) {
         self.noteText = newText
+        if let idx = notes.firstIndex(where: { $0.id == activeNoteId }) {
+            notes[idx].content = newText
+            notes[idx].updatedAt = Date()
+        } else {
+            let created = NoteItem(id: activeNoteId, content: newText)
+            notes.insert(created, at: 0)
+        }
+        StorageManager.shared.saveNotesDebounced(notes)
         StorageManager.shared.saveNoteDebounced(newText)
+    }
+
+    public func selectNote(_ note: NoteItem) {
+        guard let matched = notes.first(where: { $0.id == note.id }) else { return }
+        activeNoteId = matched.id
+        noteText = matched.content
+    }
+
+    public func createNewNote() {
+        // Persist current note before switching
+        StorageManager.shared.saveNotesImmediately(notes)
+        // If the current active note is already completely empty, just stay on it
+        if let current = notes.first(where: { $0.id == activeNoteId }),
+           current.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return
+        }
+        let fresh = NoteItem(content: "")
+        notes.insert(fresh, at: 0)
+        activeNoteId = fresh.id
+        noteText = ""
+        StorageManager.shared.saveNotesImmediately(notes)
+    }
+
+    public func deleteNote(_ note: NoteItem) {
+        notes.removeAll(where: { $0.id == note.id })
+        if notes.isEmpty {
+            let fresh = NoteItem(content: "")
+            notes = [fresh]
+            activeNoteId = fresh.id
+            noteText = ""
+        } else if activeNoteId == note.id {
+            activeNoteId = notes[0].id
+            noteText = notes[0].content
+        }
+        StorageManager.shared.saveNotesImmediately(notes)
     }
 
     // MARK: - Clear All Local Data
@@ -198,7 +280,11 @@ public final class AppState: ObservableObject {
         tasks.removeAll()
         StorageManager.shared.saveTasks([])
 
+        let blank = NoteItem(content: "")
+        notes = [blank]
+        activeNoteId = blank.id
         noteText = ""
+        StorageManager.shared.saveNotesImmediately(notes)
         StorageManager.shared.saveNoteImmediately("")
 
         MoodboardManager.shared.clearAll()

@@ -126,7 +126,7 @@ public struct TimerView: View {
                                 .onTapGesture {
                                     beginEditingTime()
                                 }
-                                .help("Click to edit time (e.g. 15m, 1hr, 00:15:00)")
+                                .tasklyTooltip("Click to edit", edge: .top)
                         }
                     }
                     .frame(width: 184, height: 50)
@@ -170,6 +170,7 @@ public struct TimerView: View {
                         }
                     }
                     .accessibilityLabel(timerManager.isRunning ? "Pause timer" : "Start timer")
+                    .tasklyTooltip(timerManager.isRunning ? "Pause" : "Start", edge: .top)
                 }
 
                 Spacer(minLength: 0)
@@ -231,7 +232,7 @@ public struct TimerView: View {
             }
             .padding(.top, 5)
             .padding(.trailing, 5)
-            .help("Reset timer")
+            .tasklyTooltip("Reset timer", edge: .bottomTrailing)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onChange(of: isTimeFieldFocused) { focused in
@@ -242,6 +243,16 @@ public struct TimerView: View {
         .onDisappear {
             if isEditingTime {
                 commitCustomTime()
+            }
+        }
+        .onChange(of: appState.isPanelOpen) { isOpen in
+            if !isOpen {
+                if isEditingTime {
+                    cancelEditingTime()
+                }
+                isHoveringReset = false
+                isHoveringPlayPause = false
+                hoveredPresetId = nil
             }
         }
     }

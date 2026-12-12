@@ -265,7 +265,7 @@ public struct MoodboardView: View {
                             isHoveringClear = hovering
                         }
                     }
-                    .help("Clear all items on board")
+                    .tasklyTooltip(hasItems ? "Clear board" : nil, edge: .bottomTrailing)
                     .transition(.opacity)
                 }
             }
@@ -274,8 +274,21 @@ public struct MoodboardView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onDisappear {
-            isConfirmingClear = false
+            resetTransientActivity()
         }
+        .onChange(of: appState.isPanelOpen) { isOpen in
+            if !isOpen {
+                resetTransientActivity()
+            }
+        }
+    }
+
+    private func resetTransientActivity() {
+        isConfirmingClear = false
+        isHoveringClear = false
+        isHoveringCancel = false
+        isHoveringConfirmClear = false
+        hoveredItemId = nil
     }
 
     private var shouldShowHorizontalScrollbar: Bool {

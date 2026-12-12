@@ -27,16 +27,82 @@ public struct CalendarEventItem: Identifiable, Equatable {
 
     public var durationFormatted: String {
         if isAllDay { return "All day" }
-        let interval = endDate.timeIntervalSince(startDate)
-        let hours = Int(interval) / 3600
-        let minutes = (Int(interval) % 3600) / 60
+        let interval = max(0, endDate.timeIntervalSince(startDate))
+        let totalMinutes = Int(interval) / 60
+        let totalHours = totalMinutes / 60
 
-        if hours > 0 && minutes > 0 {
-            return "\(hours)h \(minutes)m"
-        } else if hours > 0 {
-            return "\(hours)hr\(hours > 1 ? "s" : "")"
+        // Under 24 hours: keep hours / minutes format
+        if totalHours < 24 {
+            let minutes = totalMinutes % 60
+            if totalHours > 0 && minutes > 0 {
+                return "\(totalHours)h \(minutes)m"
+            } else if totalHours > 0 {
+                return "\(totalHours)hr\(totalHours > 1 ? "s" : "")"
+            } else {
+                return "\(max(1, minutes))mins"
+            }
+        }
+
+        let calendar = Calendar.current
+        let comps = calendar.dateComponents([.year, .month, .day], from: startDate, to: endDate)
+        let years = comps.year ?? 0
+        let months = comps.month ?? 0
+        let days = comps.day ?? 0
+
+        // 1 year or more (hours hidden)
+        if years >= 1 {
+            if months > 0 {
+                return "\(years)y \(months)mo"
+            } else if days > 0 {
+                return "\(years)y \(days)d"
+            } else {
+                return "\(years) year\(years > 1 ? "s" : "")"
+            }
+        }
+
+        // 1 month to under 1 year (hours hidden, e.g. "1 month", "1mo 23d")
+        if months >= 1 {
+            if days > 0 {
+                return "\(months)mo \(days)d"
+            } else {
+                return "\(months) month\(months > 1 ? "s" : "")"
+            }
+        }
+
+        // 1 week to under 1 month (hours hidden, e.g. "1 week", "2w 3d")
+        let totalDays = totalHours / 24
+        if totalDays >= 7 {
+            let weeks = totalDays / 7
+            let remDays = totalDays % 7
+            if remDays > 0 {
+                return "\(weeks)w \(remDays)d"
+            } else {
+                return "\(weeks) week\(weeks > 1 ? "s" : "")"
+            }
+        }
+
+        // 24 hours to under 1 week (show hours when present, e.g. "1 day", "2 days", "5d 23h")
+        let remHours = totalHours % 24
+        if remHours > 0 {
+            return "\(totalDays)d \(remHours)h"
         } else {
-            return "\(max(1, minutes))mins"
+            return "\(totalDays) day\(totalDays > 1 ? "s" : "")"
+        }
+    }
+
+    public var tooltipSummary: String {
+        if isAllDay {
+            return "\(title) · All day"
+        }
+        let calendar = Calendar.current
+        let timeFmt = DateFormatter()
+        timeFmt.dateFormat = "HH:mm"
+        if calendar.isDate(startDate, inSameDayAs: endDate) {
+            return "\(title) · \(timeFmt.string(from: startDate))–\(timeFmt.string(from: endDate))"
+        } else {
+            let dateTimeFmt = DateFormatter()
+            dateTimeFmt.dateFormat = "d MMM HH:mm"
+            return "\(title) · \(dateTimeFmt.string(from: startDate)) – \(dateTimeFmt.string(from: endDate))"
         }
     }
 }

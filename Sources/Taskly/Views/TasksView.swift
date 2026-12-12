@@ -127,6 +127,25 @@ public struct TasksView: View {
                 isInputFocused = true
             }
         }
+        .onChange(of: appState.isPanelOpen) { isOpen in
+            if !isOpen {
+                resetTransientActivity()
+            }
+        }
+    }
+
+    private func resetTransientActivity() {
+        isInputFocused = false
+        editingTaskId = nil
+        editingTitle = ""
+        draggingTaskId = nil
+        dragOffsetY = 0
+        hoveredDeleteId = nil
+        hoveredHandleId = nil
+        feedbackWorkItem?.cancel()
+        feedbackWorkItem = nil
+        showAddedFeedback = false
+        NSCursor.arrow.set()
     }
 
     private var shouldShowScrollbar: Bool {

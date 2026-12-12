@@ -30,10 +30,6 @@ public struct OnboardingView: View {
                     .padding(.bottom, 4)
                 case .dark, .light:
                     EmptyView()
-                default:
-                    if let registered = ThemePluginRegistry.shared.descriptor(for: palette.theme) {
-                        registered.makeOnboardingIcon(palette)
-                    }
                 }
 
                 (

@@ -4,6 +4,11 @@ import AppKit
 public struct NotesView: View {
     @EnvironmentObject var appState: AppState
     @State private var didCopyRecently: Bool = false
+    @State private var isNotesListOpen: Bool = false
+    @State private var hoveredNoteId: UUID? = nil
+    @State private var hoveredDeleteNoteId: UUID? = nil
+    @State private var isHoveringListBtn: Bool = false
+    @State private var isHoveringNewNote: Bool = false
 
     public init() {}
 
@@ -27,46 +32,275 @@ public struct NotesView: View {
             .padding(.trailing, 5)
             .padding(.bottom, 12)
 
-            // Top-Right Copy Pill Button (Figma 75:2258: top 5pt, right 5pt, h 24pt, #2A2A2A)
-            Button(action: {
-                copyNotes()
-            }) {
-                HStack(spacing: 4) {
-                    if didCopyRecently {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 11, weight: .semibold))
-                            .frame(width: 20, height: 20)
-                    } else {
-                        TasklyIcon(
-                            "Controls/copy",
-                            fallback: "square.on.square",
-                            size: 20,
-                            isTemplate: true,
-                            preserveIntrinsicSize: true
-                        )
+            // Subtle backdrop scrim when Notes list is open so underlying text doesn't clash visually
+            if isNotesListOpen {
+                Color.black.opacity(palette.isLight ? 0.05 : 0.30)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation(.spring(response: 0.2, dampingFraction: 0.88)) {
+                            isNotesListOpen = false
+                        }
                     }
-
-                    Text(didCopyRecently ? "Copied" : "Copy")
-                        .font(.system(size: 13, weight: .medium))
-                }
-                .foregroundColor(canCopy ? palette.textPrimary : palette.placeholderColor)
-                .padding(.leading, 6)
-                .padding(.trailing, 8)
-                .padding(.vertical, 2)
-                .frame(height: 24)
-                .background(
-                    Capsule()
-                        .fill(palette.activePillHighlight)
-                )
-                .contentShape(Capsule())
+                    .transition(.opacity)
             }
-            .buttonStyle(.plain)
-            .disabled(!canCopy)
+
+            // Top-Right Utility Controls: Previous Notes List Icon + Copy Pill
+            HStack(spacing: 4) {
+                Button(action: {
+                    withAnimation(.spring(response: 0.22, dampingFraction: 0.86)) {
+                        isNotesListOpen.toggle()
+                    }
+                }) {
+                    Image(systemName: "list.bullet")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundColor(
+                            isNotesListOpen
+                                ? palette.accent
+                                : (isHoveringListBtn ? palette.textPrimary : palette.iconMuted)
+                        )
+                        .frame(width: 24, height: 24)
+                        .background(
+                            Circle()
+                                .fill(palette.activePillHighlight)
+                        )
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .onHover { hovering in
+                    isHoveringListBtn = hovering
+                }
+                .tasklyTooltip("Notes (\(appState.notes.count))", edge: .bottomTrailing)
+
+                Button(action: {
+                    copyNotes()
+                }) {
+                    HStack(spacing: 4) {
+                        if didCopyRecently {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 11, weight: .semibold))
+                                .frame(width: 20, height: 20)
+                        } else {
+                            TasklyIcon(
+                                "Controls/copy",
+                                fallback: "square.on.square",
+                                size: 20,
+                                isTemplate: true,
+                                preserveIntrinsicSize: true
+                            )
+                        }
+
+                        Text(didCopyRecently ? "Copied" : "Copy")
+                            .font(.system(size: 13, weight: .medium))
+                    }
+                    .foregroundColor(canCopy ? palette.textPrimary : palette.placeholderColor)
+                    .padding(.leading, 6)
+                    .padding(.trailing, 8)
+                    .padding(.vertical, 2)
+                    .frame(height: 24)
+                    .background(
+                        Capsule()
+                            .fill(palette.activePillHighlight)
+                    )
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(!canCopy)
+                .tasklyTooltip(appState.allowCopyPasteItems ? "Copy plain text" : "Copy disabled", edge: .bottomTrailing)
+            }
             .padding(.top, 5)
             .padding(.trailing, 5)
-            .help(appState.allowCopyPasteItems ? "Copy notes as plain text" : "Copy/Paste disabled in Settings")
+
+            // Floating Previous Notes List Popover
+            if isNotesListOpen {
+                notesListPopover(palette: palette)
+                    .padding(.top, 35)
+                    .padding(.trailing, 10)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .topTrailing)))
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onDisappear {
+            resetTransientActivity()
+        }
+        .onChange(of: appState.isPanelOpen) { isOpen in
+            if !isOpen {
+                resetTransientActivity()
+            }
+        }
+    }
+
+    private func resetTransientActivity() {
+        isNotesListOpen = false
+        hoveredNoteId = nil
+        hoveredDeleteNoteId = nil
+        isHoveringListBtn = false
+        isHoveringNewNote = false
+    }
+
+    @ViewBuilder
+    private func notesListPopover(palette: ThemePalette) -> some View {
+        let popoverBg = palette.isLight
+            ? Color.white.opacity(0.98)
+            : Color(red: 20.0 / 255.0, green: 20.0 / 255.0, blue: 22.0 / 255.0)
+        let popoverStroke = palette.isLight ? Color.black.opacity(0.08) : Color.white.opacity(0.11)
+        let sortedNotes = appState.notes.sorted { $0.updatedAt > $1.updatedAt }
+
+        VStack(spacing: 5) {
+            // Compact Header: Notes count + New Pill Button
+            HStack(spacing: 6) {
+                HStack(spacing: 5) {
+                    Text("Notes")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundColor(palette.textSecondary)
+
+                    Text("\(sortedNotes.count)")
+                        .font(.system(size: 10.5, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundColor(palette.textTertiary)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(
+                            Capsule()
+                                .fill(palette.activePillHighlight.opacity(0.7))
+                        )
+                }
+
+                Spacer()
+
+                Button(action: {
+                    withAnimation(.spring(response: 0.2, dampingFraction: 0.88)) {
+                        appState.createNewNote()
+                        isNotesListOpen = false
+                    }
+                }) {
+                    HStack(spacing: 3) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 9.5, weight: .bold))
+                        Text("New")
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                    .foregroundColor(palette.accent)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3.5)
+                    .background(
+                        Capsule()
+                            .fill(palette.accent.opacity(isHoveringNewNote ? 0.22 : 0.13))
+                    )
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .onHover { hovering in
+                    withAnimation(.easeInOut(duration: 0.12)) {
+                        isHoveringNewNote = hovering
+                    }
+                }
+            }
+            .padding(.horizontal, 6)
+            .padding(.top, 2)
+
+            Rectangle()
+                .fill(palette.divider.opacity(0.75))
+                .frame(height: 0.75)
+                .padding(.horizontal, 4)
+
+            // Content-hugging note list (only scrolls when > 4 notes; zero dead space for 1-4 notes)
+            if sortedNotes.count > 4 {
+                ScrollView(.vertical, showsIndicators: false) {
+                    noteRowsStack(sortedNotes: sortedNotes, palette: palette)
+                }
+                .frame(height: 140)
+            } else {
+                noteRowsStack(sortedNotes: sortedNotes, palette: palette)
+            }
+        }
+        .padding(6)
+        .frame(width: 240)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(popoverBg)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(popoverStroke, lineWidth: 0.75)
+        )
+        .shadow(color: Color.black.opacity(palette.isLight ? 0.12 : 0.48), radius: 16, x: 0, y: 6)
+    }
+
+    @ViewBuilder
+    private func noteRowsStack(sortedNotes: [NoteItem], palette: ThemePalette) -> some View {
+        VStack(spacing: 2) {
+            ForEach(sortedNotes) { note in
+                let isActive = (note.id == appState.activeNoteId)
+                let isHovered = (hoveredNoteId == note.id)
+                let isDeleteHovered = (hoveredDeleteNoteId == note.id)
+                let canDelete = (appState.notes.count > 1) || !note.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+
+                HStack(spacing: 8) {
+                    Capsule()
+                        .fill(isActive ? palette.accent : Color.clear)
+                        .frame(width: 2.5, height: 14)
+
+                    Text(note.previewTitle)
+                        .font(.system(size: 12.5, weight: isActive ? .medium : .regular))
+                        .foregroundColor(isActive ? palette.textPrimary : palette.textPrimary.opacity(0.80))
+                        .lineLimit(1)
+
+                    Spacer(minLength: 6)
+
+                    if isHovered && canDelete {
+                        Button(action: {
+                            withAnimation(.easeInOut(duration: 0.14)) {
+                                appState.deleteNote(note)
+                            }
+                        }) {
+                            Image(systemName: "trash")
+                                .font(.system(size: 10.5, weight: .medium))
+                                .foregroundColor(isDeleteHovered ? NotchTheme.weekendRed : palette.iconMuted)
+                                .frame(width: 22, height: 22)
+                                .background(
+                                    Circle()
+                                        .fill(isDeleteHovered ? NotchTheme.weekendRed.opacity(0.14) : Color.clear)
+                                )
+                                .contentShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .onHover { hovering in
+                            withAnimation(.easeInOut(duration: 0.1)) {
+                                hoveredDeleteNoteId = hovering ? note.id : (hoveredDeleteNoteId == note.id ? nil : hoveredDeleteNoteId)
+                            }
+                        }
+                    } else {
+                        Text(note.formattedTimestamp)
+                            .font(.system(size: 10.5, weight: .regular))
+                            .monospacedDigit()
+                            .foregroundColor(palette.textTertiary)
+                            .lineLimit(1)
+                    }
+                }
+                .padding(.horizontal, 7)
+                .frame(height: 32)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(
+                            isHovered
+                                ? palette.activePillHighlight.opacity(0.90)
+                                : (isActive ? palette.activePillHighlight.opacity(0.55) : Color.clear)
+                        )
+                )
+                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .onHover { hovering in
+                    withAnimation(.easeInOut(duration: 0.1)) {
+                        hoveredNoteId = hovering ? note.id : (hoveredNoteId == note.id ? nil : hoveredNoteId)
+                    }
+                }
+                .onTapGesture {
+                    withAnimation(.spring(response: 0.2, dampingFraction: 0.88)) {
+                        appState.selectNote(note)
+                        isNotesListOpen = false
+                    }
+                }
+            }
+        }
     }
 
     private func copyNotes() {

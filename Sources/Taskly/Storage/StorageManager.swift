@@ -7,6 +7,7 @@ public final class StorageManager {
     public let appSupportURL: URL
     private let tasksFileURL: URL
     private let notesFileURL: URL
+    private let notesListFileURL: URL
     private let settingsFileURL: URL
     public let moodboardDirURL: URL
     private let moodboardFileURL: URL
@@ -25,6 +26,10 @@ public final class StorageManager {
         public var launchAtLogin: Bool
         public var hasCompletedOnboarding: Bool
         public var calendarSyncEnabled: Bool
+        public var activeNoteId: UUID?
+        public var panelLocation: PanelLocation
+        public var floatingOriginX: Double?
+        public var floatingOriginY: Double?
 
         public init(
             selectedTab: Int = 0,
@@ -37,7 +42,11 @@ public final class StorageManager {
             allowCopyPasteItems: Bool = true,
             launchAtLogin: Bool = false,
             hasCompletedOnboarding: Bool = false,
-            calendarSyncEnabled: Bool = true
+            calendarSyncEnabled: Bool = true,
+            activeNoteId: UUID? = nil,
+            panelLocation: PanelLocation = .notch,
+            floatingOriginX: Double? = nil,
+            floatingOriginY: Double? = nil
         ) {
             self.selectedTab = selectedTab
             self.lastTimerMinutes = lastTimerMinutes
@@ -50,6 +59,10 @@ public final class StorageManager {
             self.launchAtLogin = launchAtLogin
             self.hasCompletedOnboarding = hasCompletedOnboarding
             self.calendarSyncEnabled = calendarSyncEnabled
+            self.activeNoteId = activeNoteId
+            self.panelLocation = panelLocation
+            self.floatingOriginX = floatingOriginX
+            self.floatingOriginY = floatingOriginY
         }
 
         public init(from decoder: Decoder) throws {
@@ -65,6 +78,10 @@ public final class StorageManager {
             self.launchAtLogin = (try? c.decode(Bool.self, forKey: .launchAtLogin)) ?? false
             self.hasCompletedOnboarding = (try? c.decode(Bool.self, forKey: .hasCompletedOnboarding)) ?? false
             self.calendarSyncEnabled = (try? c.decode(Bool.self, forKey: .calendarSyncEnabled)) ?? true
+            self.activeNoteId = try? c.decodeIfPresent(UUID.self, forKey: .activeNoteId)
+            self.panelLocation = (try? c.decode(PanelLocation.self, forKey: .panelLocation)) ?? .notch
+            self.floatingOriginX = try? c.decodeIfPresent(Double.self, forKey: .floatingOriginX)
+            self.floatingOriginY = try? c.decodeIfPresent(Double.self, forKey: .floatingOriginY)
         }
     }
 
@@ -81,6 +98,7 @@ public final class StorageManager {
 
         self.tasksFileURL = appSupportURL.appendingPathComponent("tasks.json")
         self.notesFileURL = appSupportURL.appendingPathComponent("notes.txt")
+        self.notesListFileURL = appSupportURL.appendingPathComponent("notes.json")
         self.settingsFileURL = appSupportURL.appendingPathComponent("settings.json")
         self.moodboardDirURL = appSupportURL.appendingPathComponent("moodboard", isDirectory: true)
         self.moodboardFileURL = appSupportURL.appendingPathComponent("moodboard.json")
@@ -155,7 +173,44 @@ public final class StorageManager {
         }
     }
 
-    // MARK: - Notes
+    // MARK: - Notes (Multi-Note JSON + Legacy notes.txt Migration)
+    public func loadNotes() -> [NoteItem] {
+        if let data = try? Data(contentsOf: notesListFileURL),
+           let decoded = try? JSONDecoder().decode([NoteItem].self, from: data),
+           !decoded.isEmpty {
+            return decoded
+        }
+        // Migrate existing single notes.txt into the first note item
+        let legacyText = loadNote()
+        let initial = [NoteItem(content: legacyText)]
+        saveNotesImmediately(initial)
+        return initial
+    }
+
+    public func saveNotesDebounced(_ notes: [NoteItem]) {
+        noteSaveWorkItem?.cancel()
+        let snapshot = notes
+        let workItem = DispatchWorkItem { [weak self] in
+            guard let self = self else { return }
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .prettyPrinted
+            if let data = try? encoder.encode(snapshot) {
+                self.writePrivateFile(data, to: self.notesListFileURL)
+            }
+        }
+        noteSaveWorkItem = workItem
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 0.25, execute: workItem)
+    }
+
+    public func saveNotesImmediately(_ notes: [NoteItem]) {
+        noteSaveWorkItem?.cancel()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .prettyPrinted
+        if let data = try? encoder.encode(notes) {
+            writePrivateFile(data, to: notesListFileURL)
+        }
+    }
+
     public func loadNote() -> String {
         if let text = try? String(contentsOf: notesFileURL, encoding: .utf8) {
             return text

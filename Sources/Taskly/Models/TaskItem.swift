@@ -31,20 +31,10 @@ public enum NotchTab: Int, CaseIterable, Identifiable, Codable {
     }
 }
 
-public struct AppTheme: RawRepresentable, Hashable, Identifiable, Codable {
-    public let rawValue: String
-
-    public init(rawValue: String) {
-        self.rawValue = rawValue
-    }
-
-    public static let dark = AppTheme(rawValue: "dark")
-    public static let light = AppTheme(rawValue: "light")
-    public static let spiderVerse = AppTheme(rawValue: "spider_verse")
-
-    public static var allCases: [AppTheme] {
-        [.dark, .light, .spiderVerse] + ThemePluginRegistry.shared.registeredThemes
-    }
+public enum AppTheme: String, CaseIterable, Hashable, Identifiable, Codable {
+    case dark = "dark"
+    case light = "light"
+    case spiderVerse = "spider_verse"
 
     public var id: String { rawValue }
 
@@ -53,8 +43,6 @@ public struct AppTheme: RawRepresentable, Hashable, Identifiable, Codable {
         case .dark: return "Dark"
         case .light: return "Light"
         case .spiderVerse: return "Spider-Verse"
-        default:
-            return ThemePluginRegistry.shared.descriptor(for: self)?.displayName ?? rawValue
         }
     }
 
@@ -69,17 +57,32 @@ public struct AppTheme: RawRepresentable, Hashable, Identifiable, Codable {
         case "spider_verse", "spiderverse":
             self = .spiderVerse
         default:
-            if let resolved = ThemePluginRegistry.shared.resolve(rawValue: raw) {
-                self = resolved
-            } else {
-                self = .dark
-            }
+            self = .dark
+        }
+    }
+}
+
+public enum PanelLocation: String, CaseIterable, Identifiable, Codable {
+    case notch = "notch"
+    case dock = "dock"
+    case floating = "floating"
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .notch: return "Notch"
+        case .dock: return "Dock"
+        case .floating: return "Floating"
         }
     }
 
-    public func encode(to encoder: Encoder) throws {
-        var container = encoder.singleValueContainer()
-        try container.encode(rawValue)
+    public var systemImage: String {
+        switch self {
+        case .notch: return "macbook"
+        case .dock: return "dock.rectangle"
+        case .floating: return "macwindow.on.rectangle"
+        }
     }
 }
 
@@ -96,5 +99,48 @@ public struct TaskItem: Identifiable, Codable, Equatable {
         self.isCompleted = isCompleted
         self.createdAt = createdAt
         self.order = order
+    }
+}
+
+public struct NoteItem: Identifiable, Codable, Equatable {
+    public var id: UUID
+    public var content: String
+    public var createdAt: Date
+    public var updatedAt: Date
+
+    public init(
+        id: UUID = UUID(),
+        content: String = "",
+        createdAt: Date = Date(),
+        updatedAt: Date = Date()
+    ) {
+        self.id = id
+        self.content = content
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+    }
+
+    public var previewTitle: String {
+        let firstLine = content
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first(where: { !$0.isEmpty }) ?? ""
+        if firstLine.isEmpty { return "Untitled note" }
+        if firstLine.count <= 34 { return firstLine }
+        return String(firstLine.prefix(34)) + "…"
+    }
+
+    public var formattedTimestamp: String {
+        let cal = Calendar.current
+        let tf = DateFormatter()
+        if cal.isDateInToday(updatedAt) {
+            tf.dateFormat = "h:mm a"
+            return tf.string(from: updatedAt)
+        } else if cal.isDateInYesterday(updatedAt) {
+            return "Yesterday"
+        } else {
+            tf.dateFormat = "d MMM"
+            return tf.string(from: updatedAt)
+        }
     }
 }

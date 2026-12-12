@@ -9,6 +9,7 @@ public struct SettingsView: View {
     @State private var isThemeMenuOpen: Bool = false
     @State private var hoveredThemeOption: AppTheme?
     @State private var isHoveringThemeButton: Bool = false
+    @State private var hoveredLocationOption: PanelLocation?
     @State private var isConfirmingUnsync: Bool = false
     @State private var isConfirmingClearData: Bool = false
     @State private var didClearDataRecently: Bool = false
@@ -49,18 +50,6 @@ public struct SettingsView: View {
                             isTemplate: true
                         )
                         .foregroundColor(palette.accent)
-                    default:
-                        if let registered = ThemePluginRegistry.shared.descriptor(for: palette.theme) {
-                            registered.makeSettingsHeaderIcon(palette)
-                        } else {
-                            TasklyIcon(
-                                "Navigation/settings",
-                                fallback: "hexagon",
-                                size: 18,
-                                isTemplate: true
-                            )
-                            .foregroundColor(palette.accent)
-                        }
                     }
 
                     Text("Settings")
@@ -110,56 +99,121 @@ public struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         sectionHeader("APPEARANCE", palette: palette)
 
-                        HStack(spacing: 10) {
-                            settingSystemIcon("paintpalette", palette: palette)
+                        VStack(spacing: 0) {
+                            HStack(spacing: 10) {
+                                settingSystemIcon("paintpalette", palette: palette)
 
-                            Text("Theme")
-                                .font(.system(size: 13, weight: .medium))
-                                .foregroundColor(palette.textPrimary)
+                                Text("Theme")
+                                    .font(.system(size: 13, weight: .medium))
+                                    .foregroundColor(palette.textPrimary)
 
-                            Spacer()
+                                Spacer()
 
-                            Button(action: {
-                                withAnimation(.easeInOut(duration: 0.14)) {
-                                    isThemeMenuOpen.toggle()
-                                }
-                            }) {
-                                HStack(spacing: 6) {
-                                    themeOptionIcon(for: appState.theme, color: palette.accent)
-
-                                    Text(appState.theme.displayName)
-                                        .font(.system(size: 12.5, weight: .medium))
-                                        .foregroundColor(palette.textPrimary)
-
-                                    Image(systemName: isThemeMenuOpen ? "chevron.up" : "chevron.down")
-                                        .font(.system(size: 9.5, weight: .medium))
-                                        .foregroundColor(palette.iconMuted)
-                                }
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(
-                                    ZStack {
-                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                            .fill(palette.activePillHighlight)
-                                        if isHoveringThemeButton || isThemeMenuOpen {
-                                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                                .fill(NotchTheme.secondaryHoverOverlay.opacity(0.6))
-                                        }
+                                Button(action: {
+                                    withAnimation(.easeInOut(duration: 0.14)) {
+                                        isThemeMenuOpen.toggle()
                                     }
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                        .stroke(isThemeMenuOpen ? palette.accent.opacity(0.75) : palette.cardBorder, lineWidth: 0.8)
-                                )
-                                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                }) {
+                                    HStack(spacing: 6) {
+                                        themeOptionIcon(for: appState.theme, color: palette.accent)
+
+                                        Text(appState.theme.displayName)
+                                            .font(.system(size: 12.5, weight: .medium))
+                                            .foregroundColor(palette.textPrimary)
+
+                                        Image(systemName: isThemeMenuOpen ? "chevron.up" : "chevron.down")
+                                            .font(.system(size: 9.5, weight: .medium))
+                                            .foregroundColor(palette.iconMuted)
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(
+                                        ZStack {
+                                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                                .fill(palette.activePillHighlight)
+                                            if isHoveringThemeButton || isThemeMenuOpen {
+                                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                                    .fill(NotchTheme.secondaryHoverOverlay.opacity(0.6))
+                                            }
+                                        }
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                            .stroke(isThemeMenuOpen ? palette.accent.opacity(0.75) : palette.cardBorder, lineWidth: 0.8)
+                                    )
+                                    .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                }
+                                .buttonStyle(.plain)
+                                .onHover { hovering in
+                                    isHoveringThemeButton = hovering
+                                }
                             }
-                            .buttonStyle(.plain)
-                            .onHover { hovering in
-                                isHoveringThemeButton = hovering
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+
+                            rowDivider(palette: palette)
+
+                            // Location Segmented Picker (Notch | Dock | Floating)
+                            HStack(spacing: 10) {
+                                settingSystemIcon("macwindow.on.rectangle", palette: palette)
+
+                                Text("Location")
+                                    .font(.system(size: 13, weight: .medium))
+                                    .foregroundColor(palette.textPrimary)
+
+                                Spacer(minLength: 6)
+
+                                HStack(spacing: 2) {
+                                    ForEach(PanelLocation.allCases) { location in
+                                        let isSelected = (appState.panelLocation == location)
+                                        let isHovered = (hoveredLocationOption == location)
+
+                                        Button(action: {
+                                            withAnimation(.spring(response: 0.24, dampingFraction: 0.82)) {
+                                                appState.panelLocation = location
+                                            }
+                                        }) {
+                                            HStack(spacing: 4) {
+                                                Image(systemName: location.systemImage)
+                                                    .font(.system(size: 10.5, weight: .medium))
+                                                Text(location.displayName)
+                                                    .font(.system(size: 11.5, weight: isSelected ? .semibold : .medium))
+                                            }
+                                            .foregroundColor(
+                                                isSelected
+                                                    ? palette.accentForeground
+                                                    : (isHovered ? palette.textPrimary : palette.textSecondary)
+                                            )
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 4.5)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                                    .fill(
+                                                        isSelected
+                                                            ? palette.accent
+                                                            : (isHovered ? palette.activePillHighlight : Color.clear)
+                                                    )
+                                            )
+                                            .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                        }
+                                        .buttonStyle(.plain)
+                                        .onHover { hovering in
+                                            withAnimation(.easeInOut(duration: 0.1)) {
+                                                hoveredLocationOption = hovering ? location : (hoveredLocationOption == location ? nil : hoveredLocationOption)
+                                            }
+                                        }
+                                        .help(locationTooltip(for: location))
+                                    }
+                                }
+                                .padding(2.5)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                        .fill(palette.isLight ? Color.black.opacity(0.06) : Color.black.opacity(0.32))
+                                )
                             }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
                         }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
                         .background(
                             RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 .fill(palette.isLight ? Color.black.opacity(0.04) : Color.white.opacity(0.06))
@@ -514,10 +568,7 @@ public struct SettingsView: View {
                 .frame(width: 174)
                 .background(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(
-                            ThemePluginRegistry.shared.descriptor(for: palette.theme)?.dropdownBackground
-                                ?? (palette.isLight ? Color(red: 0.98, green: 0.98, blue: 0.99) : Color(red: 0.11, green: 0.11, blue: 0.12))
-                        )
+                        .fill(palette.isLight ? Color(red: 0.98, green: 0.98, blue: 0.99) : Color(red: 0.11, green: 0.11, blue: 0.12))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -529,7 +580,7 @@ public struct SettingsView: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .topTrailing)))
             }
         }
-        .frame(width: 400, height: 476)
+        .frame(width: 400, height: 504)
         .background(
             ZStack {
                 // Always keep an opaque, hit-testable base so scrollWheel and clicks never fall through transparent NSPanel
@@ -540,10 +591,6 @@ public struct SettingsView: View {
                     SpiderVerseSettingsBackdrop()
                 case .dark, .light:
                     EmptyView()
-                default:
-                    if let registered = ThemePluginRegistry.shared.descriptor(for: palette.theme) {
-                        registered.makeSettingsBackdrop()
-                    }
                 }
             }
         )
@@ -558,6 +605,17 @@ public struct SettingsView: View {
             isThemeMenuOpen = false
             isConfirmingUnsync = false
             isConfirmingClearData = false
+        }
+    }
+
+    private func locationTooltip(for location: PanelLocation) -> String {
+        switch location {
+        case .notch:
+            return "Anchor to the top display notch / menu bar"
+        case .dock:
+            return "Embed Taskly in the macOS Dock (click the Dock icon to open)"
+        case .floating:
+            return "Draggable always-on-top card (stays open; toggle with ⌥Space)"
         }
     }
 
@@ -589,14 +647,6 @@ public struct SettingsView: View {
             SpiderEmblemShape()
                 .fill(color)
                 .frame(width: 13, height: 14)
-        default:
-            if let registered = ThemePluginRegistry.shared.descriptor(for: theme) {
-                registered.makeDropdownIcon(color)
-            } else {
-                Image(systemName: "circle.fill")
-                    .font(.system(size: 8))
-                    .foregroundColor(color)
-            }
         }
     }
 
