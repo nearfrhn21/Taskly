@@ -11,7 +11,7 @@
 A tiny, calm workspace tucked right at the top of your screen — for quick tasks, smart notes, visual inspiration, focus timers, and your daily calendar.
 
 <p>
-  <a href="https://github.com/nearfrhn21/Taskly/releases/latest/download/Taskly-1.0.0.dmg"><strong>⬇ Download for Mac (.dmg)</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/nearfrhn21/Taskly/releases/latest/download/Taskly-1.1.0.dmg"><strong>⬇ Download for Mac (.dmg)</strong></a> &nbsp;·&nbsp;
   <a href="#five-spaces-one-calm-home">Spaces</a> &nbsp;·&nbsp;
   <a href="#three-themes-three-soundscapes">Themes &amp; Sounds</a> &nbsp;·&nbsp;
   <a href="#quiet-by-design">Privacy</a> &nbsp;·&nbsp;
@@ -30,9 +30,9 @@ A tiny, calm workspace tucked right at the top of your screen — for quick task
 
 Most productivity apps ask for another window, another account, and another monthly subscription.
 
-**Taskly** lives quietly in the strip at the top of your display that your Mac already leaves empty. Glide your cursor up to the notch — or press **`⌥ Space`** — jot a thought, drop a reference image, start a focus timer, and move right back to what you were doing.
+**Taskly** lives quietly wherever you work best — tucked into your **Notch** (hover or **`⌥ Space`**), embedded directly in your **macOS Dock** icon, or detached as a **Floating** always-on-top card you can drag anywhere.
 
-No cluttered dock icons. No switching desktops. Works effortlessly on **notch MacBooks**, **classic MacBooks**, and **external monitors**.
+Works effortlessly on **notch MacBooks**, **classic MacBooks**, and **external monitors** — switch between **Notch**, **Dock**, and **Floating** anytime in Settings or the menu bar.
 
 <br/>
 
@@ -58,7 +58,7 @@ No cluttered dock icons. No switching desktops. Works effortlessly on **notch Ma
     </td>
     <td width="50%" valign="top">
       <h3>Notes &amp; Quick Math</h3>
-      <p>An instant scratchpad that’s always ready to type in — and quietly solves everyday math inline. Type <code>680 * 2</code> or <code>total + 15%</code> and watch the answer appear live. Copy clean plain text in a single click.</p>
+      <p>An instant multi-note scratchpad that’s always ready to type in — with smart lists and live inline math. Type <code>680 * 2</code> or <code>total + 15%</code> to calculate live, switch between saved notes cleanly, and copy plain text in one click.</p>
     </td>
   </tr>
   <tr>
@@ -175,8 +175,8 @@ Your tasks, notes, and board items never leave your computer. Even Calendar sync
 Works on **any Mac** (Apple Silicon M1–M4 and Intel) running **macOS 13 (Ventura)** or later. No coding or Terminal needed.
 
 ### Step 1 — Download & drag to Applications
-1. Click **[Download Taskly-1.0.0.dmg](https://github.com/nearfrhn21/Taskly/releases/latest/download/Taskly-1.0.0.dmg)** (or open the [Releases page](https://github.com/nearfrhn21/Taskly/releases/latest)).
-2. Double-click the downloaded **`Taskly-1.0.0.dmg`** file.
+1. Click **[Download Taskly-1.1.0.dmg](https://github.com/nearfrhn21/Taskly/releases/latest/download/Taskly-1.1.0.dmg)** (or open the [Releases page](https://github.com/nearfrhn21/Taskly/releases/latest)).
+2. Double-click the downloaded **`Taskly-1.1.0.dmg`** file.
 3. Drag **Taskly** into the **Applications** folder, then eject the installer disk.
 
 ### Step 2 — First-time open (one-time macOS step)
@@ -233,5 +233,5 @@ To build your own Universal `.dmg` locally:
 ---
 
 <div align="center">
-  <p><sub>Crafted for Mac users who love calm, focused tools.</sub></p>
+  <p><sub>Crafted for Mac users who love calm, focused tools. Licensed under the <a href="LICENSE">MIT License</a>.</sub></p>
 </div>
